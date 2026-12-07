@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rx Assist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  clinical, exact, calm.
+   IDEA   a pharmacy adjudication receipt: every line a claim line with its source.
+   PICTURE the receipt itself, with the yellow patient-pays slab.
+   COLOUR white, ink #101418, slate, yellow #ffd84a only behind the patient-pays figure.
+   TYPE   Manrope, tabular figures. LAYOUT intake 440px left, receipt right; stack under 980px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1215);--ink:light-dark(#101418,#e8ecef);--slate:light-dark(#56616c,#9ba7b3);
+ --line:light-dark(#dde2e7,#283038);--soft:light-dark(#f4f6f8,#161b20);--paper:light-dark(#ffffff,#12171b);
+ --yel:#ffd84a;--ok:light-dark(#1b7a4b,#5fd39a);--warn:light-dark(#8a5200,#f2b45a);--bad:light-dark(#a3261c,#ff8a80);--info:light-dark(#1f4f99,#8db4ff);
+ --focus:light-dark(#1f4f99,#8db4ff);--shadow:light-dark(0 1px 2px #1014180f,0 1px 2px #0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+a{color:var(--info)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hd{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd-in{max-width:1400px;margin:0 auto;padding:10px max(2vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.hd-brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.hd-name{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.hd-tag{color:var(--slate);font-size:13px}
+.hd-nav{display:flex;gap:4px;overflow-x:auto}
+.nav-btn{min-height:44px;padding:0 14px;border:0;background:none;border-radius:10px;font-weight:600;color:var(--slate);cursor:pointer;white-space:nowrap}
+.nav-btn[aria-current=page]{color:var(--ink);background:var(--soft)}
+.lang-btn{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--paper);border-radius:10px;font-weight:600;cursor:pointer}
+.bn{background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--slate)}
+.bn-in{max-width:1400px;margin:0 auto;padding:7px max(2vw,14px)}
+.bn-pub{background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+.wrap{max-width:1400px;margin:0 auto;padding:18px max(2vw,14px) 60px}
+@media(max-width:600px){.hd-tag{display:none}.hd-nav{order:3;width:100%}}
+</style>
+<div id="app"><div class="wrap"><p>Rx Assist</p><noscript>JavaScript is required. / JavaScript est requis.</noscript></div></div>
+<style>
+/* layout */
+.ck-grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:980px){.ck-grid{grid-template-columns:minmax(0,1fr)}}
+/* steps */
+.st-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;margin-bottom:12px;background:var(--paper)}
+.st-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.st-num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:800}
+.st-title{font-size:16px;font-weight:700;margin:0}
+.st-hint{color:var(--slate);font-size:13px;margin-left:auto}
+.fld{display:block;margin:10px 0 0}
+.fld-lab{display:block;font-size:13px;font-weight:600;color:var(--slate);margin-bottom:4px}
+.fld-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.inp,.sel{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.inp:disabled,.sel:disabled{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:600}
+.chip-warn{border-color:var(--warn);color:var(--warn);background:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg-btn{min-height:44px;border:0;background:var(--bg);cursor:pointer;font-weight:600;color:var(--slate);padding:4px 8px}
+.seg-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tg{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.tg:first-of-type{border-top:0}
+.tg-box{flex:none;appearance:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.tg-box::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:left .15s}
+.tg-box:checked{background:var(--ok)}.tg-box:checked::after{left:21px}
+.tg-box:disabled{opacity:.45;cursor:not-allowed}
+.tg-txt{font-size:14px;font-weight:700}
+.tg-sub{display:block;font-size:13px;color:var(--slate);font-weight:400;margin-top:2px}
+.tg-rec{display:block;font-size:12px;color:var(--ok);margin-top:4px;font-weight:600;overflow-wrap:anywhere}
+.cb{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.cb input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:700;cursor:pointer}
+.btn-pri{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%;font-size:16px;min-height:50px}
+.btn-sm{min-height:44px;padding:0 12px;font-size:14px}
+.btn-link{border:0;background:none;color:var(--bad);font-weight:600;cursor:pointer;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px}
+details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+details.more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14px}
+.note{font-size:13px;color:var(--slate);margin:6px 0 0}
+.alert{border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0;border:1px solid}
+.al-warn{border-color:var(--warn);color:var(--warn)}.al-bad{border-color:var(--bad);color:var(--bad)}.al-info{border-color:var(--line);color:var(--ink);background:var(--soft)}.al-ok{border-color:var(--ok);color:var(--ok)}
+/* pharmacy finder */
+.ph-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.ph-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.ph-item[data-sel=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ph-name{font-weight:700}
+.ph-meta{font-size:13px;color:var(--slate);grid-column:1}
+.ph-tags{display:flex;flex-wrap:wrap;gap:4px;grid-column:1}
+.ph-btn{grid-row:1/span 3;grid-column:2}
+.ph-tag{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
+.ph-tag-p{border-color:var(--ok);color:var(--ok);font-weight:700}
+</style>
+<style>
+/* receipt */
+.rc{background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);position:relative;padding:18px clamp(14px,3vw,26px) 22px}
+.rc::before,.rc::after{content:"";position:absolute;left:-1px;right:-1px;height:8px;background:radial-gradient(circle at 6px 0,transparent 5px,var(--paper) 5.5px) 0 0/12px 8px repeat-x}
+.rc::before{top:-8px;transform:scaleY(-1)}
+.rc::after{bottom:-8px}
+.rc-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:13px;color:var(--slate);border-bottom:1px dashed var(--line);padding-bottom:10px}
+.rc-title{font-weight:800;color:var(--ink);font-size:14px;letter-spacing:.02em}
+.rc-prod{font-size:clamp(20px,2.4vw,26px);font-weight:800;line-height:1.15;margin:14px 0 2px;text-wrap:balance}
+.rc-sub{color:var(--slate);font-size:14px}
+.rail{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 0;padding:0;counter-reset:r}
+.rail li{font-size:12px;font-weight:700;color:var(--slate);border-top:4px solid var(--line);padding-top:6px;line-height:1.3}
+.rail li[data-s=done]{border-color:var(--ink);color:var(--ink)}
+.rail li[data-s=run]{border-color:var(--ink);color:var(--ink);animation:pulse 1s ease-in-out infinite}
+.rail li[data-s=skip]{border-top-style:dashed}
+.rail-sub{display:block;font-weight:500}
+@keyframes pulse{50%{border-color:var(--line)}}
+.slab{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:12px 20px;align-items:center;margin:16px 0 0}
+.slab-fig{background:var(--yel);color:#101418;padding:12px 16px 14px;border-radius:4px}
+.slab-lab{font-size:13px;font-weight:700;text-transform:none}
+.slab-num{font-size:clamp(28px,4.6vw,46px);font-weight:800;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.slab-num.slab-long{font-size:clamp(22px,3.2vw,32px)}
+.slab-per{font-size:13px;font-weight:600}
+.slab-stat{font-size:15px}
+.slab-st{font-weight:800;font-size:17px;display:block}
+.slab-src{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid var(--line)}
+.src-exact{border-color:var(--ok);color:var(--ok)}
+.src-est{border-style:dashed;color:var(--slate)}
+.slab-cond{display:block;font-size:13px;color:var(--slate);margin-top:4px}
+@media(max-width:600px){.slab{grid-template-columns:minmax(0,1fr)}}
+.po-line{margin:14px 0 0;padding:10px 12px;border-left:4px solid var(--ink);background:var(--soft);font-size:14px}
+.po-lab{font-weight:800;margin-right:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0 0}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile-lab{font-size:12px;font-weight:700;color:var(--slate)}
+.tile-num{font-size:22px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.tile-sub{font-size:12px;color:var(--slate)}
+.sec-h{font-size:14px;font-weight:800;margin:20px 0 6px;padding-top:12px;border-top:1px dashed var(--line)}
+.bd{margin:0;padding:0;list-style:none}
+.bd-row{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:14px}
+.bd-l{flex:0 1 auto}
+.bd-lead{flex:1 1 20px;border-bottom:1px dotted var(--line);transform:translateY(-4px);min-width:12px}
+.bd-v{flex:none;text-align:right;font-weight:700;white-space:nowrap}
+.bd-sub{display:block;font-size:12px;color:var(--slate);font-weight:500}
+.bd-tot{border-top:1px solid var(--ink);margin-top:4px;padding-top:7px;font-weight:800}
+.bd-pt{font-weight:800}
+.bd-pt .bd-v{background:var(--yel);color:#101418;padding:0 6px;border-radius:3px}
+.ns-list{margin:0;padding-left:20px;font-size:14px}
+.ns-list li{margin:5px 0}
+.ns-list .ns-key{font-weight:700}
+.chk-list{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:4px}
+.chk-list li{display:flex;gap:8px}
+.chk-box{flex:none;width:16px;height:16px;border:1.5px solid var(--ink);border-radius:3px;margin-top:3px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--slate);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .num{text-align:right;white-space:nowrap}
+.tbl tr.row-disc td{opacity:.5}
+.tbl tr.row-this td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+.tag-low{display:inline-block;margin-top:3px;font-size:12px;font-weight:800;padding:1px 7px;border-radius:5px;background:var(--ink);color:var(--bg)}
+.cmp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.cmp-bar .seg{min-width:min(100%,360px)}
+.scroll{overflow-x:auto;position:relative}
+@media(max-width:600px){
+ .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0 3px 8.5em;text-align:left;white-space:normal}
+ .stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;font-size:12px;font-weight:700;color:var(--slate)}
+ .stack td.num{text-align:left;white-space:normal}}
+details.det{margin-top:14px;border-top:1px dashed var(--line);padding-top:4px}
+details.det>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800;font-size:14px}
+.as-list{margin:0;padding-left:18px;font-size:13px}.as-list li{margin:4px 0}
+.json{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:340px;overflow:auto;white-space:pre}
+.fine{font-size:12px;color:var(--slate);margin:14px 0 0;border-top:1px dashed var(--line);padding-top:10px}
+.fine p{margin:4px 0}
+.dtag{display:inline-block;font-size:10px;font-weight:800;padding:0 4px;margin-left:4px;border:1px solid currentColor;border-radius:3px;vertical-align:middle}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:40px 24px;text-align:center;color:var(--slate)}
+.empty h2{color:var(--ink);font-size:22px;margin:0 0 6px}
+.stale{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
+.stale[data-on=true]{display:flex}
+.res-b{margin:12px 0 0;font-size:14px}
+/* verification marks */
+details.vm{display:inline-block;position:relative;vertical-align:middle;max-width:100%}
+details.vm[open]{display:block}
+details.vm:not([open])>.vm-pop{display:none}
+details.vm>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px}
+details.vm>summary::-webkit-details-marker{display:none}
+.vm-ok>summary{color:var(--ok);font-weight:800;font-size:13px}
+.vm-chk>summary{font-size:11px;font-weight:700;color:var(--warn);border:1px dashed var(--warn);border-radius:5px;padding:0 5px}
+.vm-nv>summary{font-size:11px;font-weight:700;color:var(--slate);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.vm-ref>summary{font-size:11px;font-weight:700;color:var(--info);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.vm-pop{display:block;margin:4px 0;max-width:min(300px,100%);background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 20px #0002;border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink);font-weight:500}
+.vm-pop a{display:inline-block;margin-top:4px}
+/* console + audit */
+.pg-h{font-size:clamp(24px,3vw,32px);font-weight:800;margin:0 0 14px;letter-spacing:-.01em}
+.sec{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:var(--paper)}
+.sec-title{font-size:16px;font-weight:800;margin:0 0 8px}
+.con-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+.con-grid .sec{margin:0}
+.mx td,.mx th{font-size:12px;padding:5px 6px}
+.mx td{min-width:86px}
+.mx-st{display:block;font-weight:600;line-height:1.25}
+.mx-nv{color:var(--slate)}
+</style>
+<script>
+(function () {
+"use strict";
+/* =====================================================================
+   DATA — every coverage fact lives here. Update this block, not the logic.
+   Status codes:  regular | general | listed | listed_tu (listed, coverage
+   type not verified) | sa | lu | not_benefit | ofi | not_listed | not_verified
+   Verification:  verified | partial (true at source date, re-verify) | demo
+                  | not_verified
+   ===================================================================== */
+const PUBLIC_DEMO = false;
+
+const DATA = {
+  meta: {
+    app: 'Rx Assist',
+    rulesVersion: 'rules-2026.12.06-r1',
+    asOf: '2026-12-06',
+    switchVersion: 'sim-switch 0.9 (demo)',
+    consent: {
+      A: { version: 'A-1.2 (2026-11-15)', scope: 'coverage-on-file:estimate:this-rx' },
+      B: { version: 'B-1.1 (2026-11-15)', scope: 'send-to-partner:test-claim:no-retention' }
+    }
+  },
+
+  /* Pharmacy pricing settings (demo values; change in the pharmacy console) */
+  settings: { markupPct: 0.08, dispensingFee: 12.5, verify: true },
+
+  /* ------------------------------ Sources ------------------------------ */
+  sources: {
+    abc_2025:      { en: 'Alberta Blue Cross pharmacy bulletins (2025): ADBL unit prices, isotretinoin LCA grouping', fr: 'Bulletins pharmacie Alberta Blue Cross (2025) : prix unitaires ADBL, regroupement PMB isotrétinoïne', date: '2025' },
+    abc_2025_06:   { en: 'Alberta Blue Cross bulletin, June 2025', fr: 'Bulletin Alberta Blue Cross, juin 2025', date: '2025-06' },
+    abc_2017:      { en: 'Alberta Blue Cross bulletin (2017): verify the current price', fr: 'Bulletin Alberta Blue Cross (2017) : vérifier le prix actuel', date: '2017' },
+    adbl:          { en: 'Alberta Drug Benefit List (interactive DBL), checked for the client brief', fr: 'Liste des médicaments assurés de l’Alberta (iDBL), vérifiée pour le mandat client', date: '2026-12', url: 'https://www.ab.bluecross.ca/dbl/idbl_main1.php' },
+    ab_copay:      { en: 'Government of Alberta: co-payment 30% to $35 per prescription, effective Apr 1, 2026 ($25 before)', fr: 'Gouvernement de l’Alberta : quote-part de 30 % jusqu’à 35 $ par ordonnance, dès le 1er avril 2026 (25 $ avant)', date: '2026-04-01' },
+    ab_premium:    { en: 'Alberta Non-Group Coverage premiums: $63.50 single, $118 family per month', fr: 'Primes Alberta Non-Group Coverage : 63,50 $ individuel, 118 $ familial par mois', date: '2026-12' },
+    ab_bill11:     { en: 'Alberta Blue Cross: Bill 11, government plans become payer of last resort, Oct 1, 2026', fr: 'Alberta Blue Cross : projet de loi 11, régimes gouvernementaux payeurs en dernier recours, 1er oct. 2026', date: '2026-10-01' },
+    ab_lca:        { en: 'ADBL least-cost-alternative (LCA) price policy', fr: 'Politique de prix du moins coûteux (PMB/LCA) de l’ADBL', date: '2026-12' },
+    bc_2013:       { en: 'BC PharmaCare decision (2013): verify it is still current', fr: 'Décision BC PharmaCare (2013) : vérifier qu’elle est toujours en vigueur', date: '2013' },
+    bc_epuris:     { en: 'BC PharmaCare: Epuris Regular Benefit since Aug 17, 2026', fr: 'BC PharmaCare : Epuris garantie régulière depuis le 17 août 2026', date: '2026-08-17' },
+    bc_form:       { en: 'BC PharmaCare Formulary Search (non-benefit listing)', fr: 'Recherche dans le formulaire BC PharmaCare (non garanti)', date: '2026-12', url: 'https://pharmacareformularysearch.gov.bc.ca/' },
+    bc_pad:        { en: 'BC Provincial Academic Detailing acne table, v. Mar 9, 2026 (McKesson Canada costs, Mar 2, 2026; no markup or fee)', fr: 'Tableau acné du Provincial Academic Detailing de la C.-B., v. 9 mars 2026 (coûts McKesson Canada, 2 mars 2026; sans marge ni honoraires)', date: '2026-03-09' },
+    odb:           { en: 'Ontario Drug Benefit Formulary / CDI', fr: 'Formulaire des médicaments de l’Ontario (PMO)', date: '2026-12', url: 'https://www.formulary.health.gov.on.ca/formulary/' },
+    odb_seniors:   { en: 'ODB seniors: $100 annual deductible, up to $6.11 per prescription (verify income tiers)', fr: 'PMO aînés : franchise annuelle de 100 $, jusqu’à 6,11 $ par ordonnance (vérifier les paliers de revenu)', date: '2026-12' },
+    ohip_plus:     { en: 'OHIP+: under 25 without a private plan; private plan pays if present (verify)', fr: 'Assurance-santé Plus : moins de 25 ans sans régime privé; le régime privé paie s’il existe (vérifier)', date: '2026-12' },
+    ramq_178:      { en: 'RAMQ Infolettre 178-24: isotretinoin 10 and 40 mg on the list (confirm which brands)', fr: 'RAMQ Infolettre 178-24 : isotrétinoïne 10 et 40 mg sur la liste (confirmer les marques)', date: '2024' },
+    inesss_epuris: { en: 'INESSS recommended listing with conditions (Jan 2025); minister deferred the decision (Feb 5, 2025)', fr: 'L’INESSS a recommandé l’inscription avec conditions (janv. 2025); le ministre a reporté la décision (5 févr. 2025)', date: '2025-02-05' },
+    ramq_2026:     { en: 'RAMQ public plan, Jul 1, 2026 – Jun 30, 2027: $21.25 monthly deductible, 30% co-insurance, max $105.25/month and $1,263/year', fr: 'Régime public RAMQ, 1er juill. 2026 – 30 juin 2027 : franchise mensuelle 21,25 $, coassurance 30 %, max. 105,25 $/mois et 1 263 $/an', date: '2026-07-01', url: 'https://www.ramq.gouv.qc.ca/en/about-us/list-medications' },
+    qc_2022:       { en: 'Secondary source (2022): verify against the RAMQ list', fr: 'Source secondaire (2022) : vérifier sur la liste RAMQ', date: '2022' },
+    hc_benzamycin: { en: 'Health Canada report: Benzamycin discontinued Jan 21, 2026', fr: 'Santé Canada : Benzamycin abandonné le 21 janv. 2026', date: '2026-01-21' },
+    hc_twyneo:     { en: 'Health Canada approval Dec 4, 2025 (Searchlight Pharma); marketing status and price to verify', fr: 'Approbation de Santé Canada le 4 déc. 2025 (Searchlight Pharma); commercialisation et prix à vérifier', date: '2025-12-04' },
+    hc_cabtreo:    { en: 'Health Canada approval Aug 14, 2024; CDA-AMC: reimburse with clinical criteria and/or conditions (Oct 2024)', fr: 'Approbation de Santé Canada le 14 août 2024; AMC-CDA : rembourser avec critères cliniques ou conditions (oct. 2024)', date: '2024-10' },
+    monograph:     { en: 'Canadian product monographs (isotretinoin); confirm current wording', fr: 'Monographies canadiennes (isotrétinoïne); confirmer le libellé actuel', date: '2026-12' },
+    nihb_guide:    { en: 'Indigenous Services Canada, NIHB Pharmacy Benefits Guide: no deductibles or co-payments', fr: 'Services aux Autochtones Canada, guide des SSNA : aucune franchise ni quote-part', date: '2026-12', url: 'https://sac-isc.gc.ca/eng/1576430557687/1576430636766' },
+    nihb_last:     { en: 'Indigenous Services Canada: NIHB covers benefits not available through provincial, territorial or private plans', fr: 'Services aux Autochtones Canada : les SSNA couvrent ce que les régimes provinciaux, territoriaux ou privés ne couvrent pas', date: '2026-12', url: 'https://www.sac-isc.gc.ca/eng/1572888328565/1572888420703' },
+    sk_seniors:    { en: 'Government of Saskatchewan: Seniors’ Drug Plan, $25 per prescription', fr: 'Gouvernement de la Saskatchewan : régime des aînés, 25 $ par ordonnance', date: '2026-12', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/seniors-drug-plan' },
+    demo:          { en: 'Demo mapping: verify', fr: 'Correspondance de démonstration : à vérifier', date: '' }
+  },
+
+  /* ------------------------- Jurisdictions ----------------------------- */
+  jurisdictions: {
+    AB: { en: 'Alberta', fr: 'Alberta', formulary: { en: 'Alberta Drug Benefit List (ADBL)', fr: 'Liste des médicaments de l’Alberta (ADBL)' }, url: 'https://www.ab.bluecross.ca/dbl/idbl_main1.php', law: 'PIPEDA + Health Information Act (HIA)', lawV: 'verified', payerRule: 'ab_bill11', generic: { en: 'LCA price policy: plan pays up to the least-cost alternative in an interchangeable grouping', fr: 'Politique PMB : le régime paie jusqu’au prix le plus bas du regroupement interchangeable' }, genericV: 'verified', regulator: { en: 'Pharmacies licensed by the Alberta College of Pharmacy', fr: 'Pharmacies titulaires d’un permis de l’Alberta College of Pharmacy' } },
+    BC: { en: 'British Columbia', fr: 'Colombie-Britannique', formulary: { en: 'BC PharmaCare Formulary', fr: 'Formulaire BC PharmaCare' }, url: 'https://pharmacareformularysearch.gov.bc.ca/', law: 'PIPEDA + PIPA (BC)', lawV: 'partial', payerRule: 'default', generic: { en: 'Low Cost Alternative and Reference Drug programs', fr: 'Programmes Low Cost Alternative et Reference Drug' }, genericV: 'partial' },
+    SK: { en: 'Saskatchewan', fr: 'Saskatchewan', formulary: { en: 'Saskatchewan Formulary', fr: 'Formulaire de la Saskatchewan' }, url: 'https://www.saskatchewan.ca/residents/health/prescription-drug-plans-and-health-coverage/health-benefits-coverage/prescription-coverage', law: 'PIPEDA + HIPA (SK)', lawV: 'partial', payerRule: 'default', generic: { en: 'Maximum Allowable Cost and Low Cost Alternative policies', fr: 'Politiques du coût maximal admissible et du moins coûteux' }, genericV: 'partial' },
+    MB: { en: 'Manitoba', fr: 'Manitoba', formulary: { en: 'Manitoba Drug Benefits Formulary', fr: 'Formulaire des médicaments du Manitoba' }, url: 'https://www.gov.mb.ca/health/mdbif/', law: 'PIPEDA + PHIA (MB)', lawV: 'partial', payerRule: 'default', generic: { en: 'Generic payment rule (verify)', fr: 'Règle de paiement des génériques (à vérifier)' }, genericV: 'demo' },
+    ON: { en: 'Ontario', fr: 'Ontario', formulary: { en: 'Ontario Drug Benefit Formulary (ODB)', fr: 'Formulaire du Programme de médicaments de l’Ontario (PMO)' }, url: 'https://www.formulary.health.gov.on.ca/formulary/', law: 'PIPEDA + PHIPA', lawV: 'verified', payerRule: 'on', generic: { en: 'ODB pays the lowest interchangeable price', fr: 'Le PMO paie le prix interchangeable le plus bas' }, genericV: 'verified' },
+    QC: { en: 'Quebec', fr: 'Québec', formulary: { en: 'RAMQ List of Medications', fr: 'Liste des médicaments de la RAMQ' }, url: 'https://www.ramq.gouv.qc.ca/en/about-us/list-medications', law: 'PIPEDA + Quebec private-sector act (Law 25)', lawV: 'verified', payerRule: 'qc', generic: { en: 'Lowest-price method for interchangeable products (verify exceptions)', fr: 'Méthode du prix le plus bas pour les produits interchangeables (vérifier les exceptions)' }, genericV: 'partial' },
+    NB: { en: 'New Brunswick', fr: 'Nouveau-Brunswick', formulary: { en: 'NB Drug Plans Formulary', fr: 'Formulaire des régimes de médicaments du N.-B.' }, url: 'https://www2.gnb.ca/content/gnb/en/departments/health/MedicarePrescriptionDrugPlan.html', law: 'PIPEDA + PHIPAA (NB)', lawV: 'partial', payerRule: 'default', generic: { en: 'Generic payment rule (verify)', fr: 'Règle de paiement des génériques (à vérifier)' }, genericV: 'demo' },
+    NS: { en: 'Nova Scotia', fr: 'Nouvelle-Écosse', formulary: { en: 'Nova Scotia Formulary', fr: 'Formulaire de la Nouvelle-Écosse' }, url: 'https://novascotia.ca/dhw/pharmacare/formulary.asp', law: 'PIPEDA + PHIA (NS)', lawV: 'partial', payerRule: 'default', generic: { en: 'Generic payment rule (verify)', fr: 'Règle de paiement des génériques (à vérifier)' }, genericV: 'demo' },
+    PE: { en: 'Prince Edward Island', fr: 'Île-du-Prince-Édouard', formulary: { en: 'PEI Pharmacare Formulary', fr: 'Formulaire Pharmacare de l’Î.-P.-É.' }, url: 'https://www.princeedwardisland.ca/en/information/health-pei/pei-pharmacare-formulary', law: 'PIPEDA + Health Information Act (PE)', lawV: 'partial', payerRule: 'default', generic: { en: 'Generic payment rule (verify)', fr: 'Règle de paiement des génériques (à vérifier)' }, genericV: 'demo' },
+    NL: { en: 'Newfoundland and Labrador', fr: 'Terre-Neuve-et-Labrador', formulary: { en: 'NLPDP Formulary', fr: 'Formulaire du NLPDP' }, url: 'https://www.gov.nl.ca/hcs/prescription/', law: 'PIPEDA + PHIA (NL)', lawV: 'partial', payerRule: 'default', generic: { en: 'Generic payment rule (verify)', fr: 'Règle de paiement des génériques (à vérifier)' }, genericV: 'demo' },
+    YT: { en: 'Yukon', fr: 'Yukon', formulary: { en: 'Yukon drug programs list', fr: 'Liste des programmes de médicaments du Yukon' }, url: 'https://yukon.ca/', law: 'PIPEDA + HIPMA (YT)', lawV: 'partial', payerRule: 'default', generic: { en: 'Verify', fr: 'À vérifier' }, genericV: 'demo' },
+    NT: { en: 'Northwest Territories', fr: 'Territoires du Nord-Ouest', formulary: { en: 'NWT extended health benefits list', fr: 'Liste des prestations de santé complémentaires des T.N.-O.' }, url: 'https://www.hss.gov.nt.ca/', law: 'PIPEDA + Health Information Act (NT)', lawV: 'partial', payerRule: 'default', generic: { en: 'Verify', fr: 'À vérifier' }, genericV: 'demo' },
+    NU: { en: 'Nunavut', fr: 'Nunavut', formulary: { en: 'Nunavut extended health benefits list', fr: 'Liste des prestations de santé complémentaires du Nunavut' }, url: 'https://www.gov.nu.ca/', law: 'PIPEDA + ATIPPA (NU)', lawV: 'demo', payerRule: 'default', generic: { en: 'Verify', fr: 'À vérifier' }, genericV: 'demo' },
+    NIHB: { en: 'Federal (NIHB)', fr: 'Fédéral (SSNA)', formulary: { en: 'NIHB Drug Benefit List', fr: 'Liste des médicaments des SSNA' }, url: 'https://www.sac-isc.gc.ca/eng/1572888328565/1572888420703', law: 'Privacy Act (federal) + provincial law where dispensed', lawV: 'partial', payerRule: 'nihb', generic: { en: 'Generic coverage; brand only after a documented reaction to the generic', fr: 'Couverture du générique; marque seulement après une réaction documentée au générique' }, genericV: 'partial' }
+  },
+
+  /* ---------------------------- Programs -------------------------------
+     share: zero | { ded:{amt,per}, coins, copayPct, copayMaxByDate:[[from,max]],
+            copayFixed, oop:[{amt,per}] } | null (parameters not loaded)
+     per: year | month | ramqyear (Jul–Jun) | odbyear (Aug–Jul)            */
+  programs: {
+    ab_seniors:  { jur: 'AB', kind: 'public', en: 'Alberta Coverage for Seniors', fr: 'Alberta Coverage for Seniors (aînés)', elig: { minAge: 65 }, share: { copayPct: 0.30, copayMaxByDate: [['2026-04-01', 35], ['0000-01-01', 25]] }, premium: { en: 'Premium-free', fr: 'Sans prime' }, v: 'verified', src: 'ab_copay' },
+    ab_nongroup: { jur: 'AB', kind: 'public', en: 'Alberta Non-Group Coverage', fr: 'Alberta Non-Group Coverage', elig: { maxAge: 64 }, share: { copayPct: 0.30, copayMaxByDate: [['2026-04-01', 35], ['0000-01-01', 25]] }, premium: { en: 'Premium $63.50 single / $118 family per month (information only)', fr: 'Prime 63,50 $ individuel / 118 $ familial par mois (information seulement)' }, v: 'verified', src: 'ab_copay' },
+    ab_ahb:      { jur: 'AB', kind: 'public', en: 'Alberta Adult / Child Health Benefit', fr: 'Alberta Adult / Child Health Benefit', elig: {}, share: 'zero', v: 'demo', src: 'demo' },
+    bc_fair:     { jur: 'BC', kind: 'public', en: 'BC Fair PharmaCare', fr: 'BC Fair PharmaCare', elig: {}, share: { ded: { amt: 500, per: 'year' }, coins: 0.30, oop: [{ amt: 1000, per: 'year' }] }, note: { en: 'Deductible and family maximum depend on income. Demo values: $500 deductible, 70% paid after, $1,000 family maximum.', fr: 'La franchise et le maximum familial dépendent du revenu. Valeurs de démo : franchise 500 $, 70 % payé ensuite, maximum familial 1 000 $.' }, v: 'demo', src: 'demo' },
+    bc_planc:    { jur: 'BC', kind: 'public', en: 'BC PharmaCare Plan C (income assistance)', fr: 'BC PharmaCare Plan C (aide au revenu)', elig: {}, share: 'zero', v: 'demo', src: 'demo' },
+    bc_planw:    { jur: 'BC', kind: 'public', en: 'BC PharmaCare Plan W (First Nations Health Benefits)', fr: 'BC PharmaCare Plan W (First Nations Health Benefits)', elig: {}, share: 'zero', v: 'demo', src: 'demo' },
+    sk_seniors:  { jur: 'SK', kind: 'public', en: 'Saskatchewan Seniors’ Drug Plan', fr: 'Régime des aînés de la Saskatchewan', elig: { minAge: 65 }, share: { copayFixed: 25 }, v: 'verified', src: 'sk_seniors' },
+    sk_ssp:      { jur: 'SK', kind: 'public', en: 'Saskatchewan Special Support Program', fr: 'Programme de soutien spécial (SK)', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    sk_children: { jur: 'SK', kind: 'public', en: 'Saskatchewan Children’s Drug Plan', fr: 'Régime des enfants (SK)', elig: { maxAge: 14 }, share: null, v: 'not_verified', src: 'demo' },
+    mb_pharmacare: { jur: 'MB', kind: 'public', en: 'Manitoba Pharmacare', fr: 'Assurance-médicaments du Manitoba', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    on_odb_seniors: { jur: 'ON', kind: 'public', en: 'Ontario Drug Benefit (seniors)', fr: 'Programme de médicaments de l’Ontario (aînés)', elig: { minAge: 65 }, share: { ded: { amt: 100, per: 'odbyear' }, copayFixed: 6.11 }, v: 'partial', src: 'odb_seniors' },
+    on_ohip_plus: { jur: 'ON', kind: 'public', en: 'OHIP+ (ODB, under 25)', fr: 'Assurance-santé Plus (PMO, moins de 25 ans)', elig: { maxAge: 24, noPrivate: true }, share: 'zero', v: 'partial', src: 'ohip_plus' },
+    qc_ramq:     { jur: 'QC', kind: 'public', en: 'RAMQ public prescription drug insurance', fr: 'Régime public d’assurance médicaments (RAMQ)', elig: {}, share: { ded: { amt: 21.25, per: 'month' }, coins: 0.30, oop: [{ amt: 105.25, per: 'month' }, { amt: 1263, per: 'ramqyear' }] }, free: ['child', 'student'], freeV: 'partial', v: 'verified', src: 'ramq_2026' },
+    nb_drugplan: { jur: 'NB', kind: 'public', en: 'New Brunswick Drug Plan', fr: 'Régime médicaments du Nouveau-Brunswick', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    nb_seniors:  { jur: 'NB', kind: 'public', en: 'NB Drug Plans: seniors', fr: 'Régimes de médicaments du N.-B. : aînés', elig: { minAge: 65 }, share: null, v: 'not_verified', src: 'demo' },
+    ns_family:   { jur: 'NS', kind: 'public', en: 'Nova Scotia Family Pharmacare', fr: 'Pharmacare familial de la Nouvelle-Écosse', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    ns_seniors:  { jur: 'NS', kind: 'public', en: 'Nova Scotia Seniors’ Pharmacare', fr: 'Pharmacare des aînés de la Nouvelle-Écosse', elig: { minAge: 65 }, share: null, v: 'not_verified', src: 'demo' },
+    pe_pharmacare: { jur: 'PE', kind: 'public', en: 'PEI Pharmacare programs', fr: 'Programmes Pharmacare de l’Î.-P.-É.', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    nl_nlpdp:    { jur: 'NL', kind: 'public', en: 'NL Prescription Drug Program (Foundation, 65Plus, Access, Assurance)', fr: 'Programme de médicaments de T.-N.-L. (Foundation, 65Plus, Access, Assurance)', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    yt_ehb:      { jur: 'YT', kind: 'public', en: 'Yukon extended benefits / chronic disease program', fr: 'Prestations complémentaires / maladies chroniques du Yukon', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    nt_ehb:      { jur: 'NT', kind: 'public', en: 'NWT extended health benefits', fr: 'Prestations de santé complémentaires des T.N.-O.', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    nu_ehb:      { jur: 'NU', kind: 'public', en: 'Nunavut extended health benefits', fr: 'Prestations de santé complémentaires du Nunavut', elig: {}, share: null, v: 'not_verified', src: 'demo' },
+    nihb:        { jur: 'NIHB', kind: 'federal', en: 'Non-Insured Health Benefits (NIHB)', fr: 'Services de santé non assurés (SSNA)', elig: {}, share: 'zero', v: 'verified', src: 'nihb_guide' }
+  },
+
+  /* ----------------------------- Products ------------------------------
+     type iso (capsules, unit = capsule) or top (topical, unit = gram).
+     group: interchangeable grouping key (same strength).  mol: same-molecule key.
+     ref: reference cost per 30 g (BC PAD).  demo: flagged demo unit prices.   */
+  products: [
+    { id: 'absorica_ld', type: 'iso', name: 'Absorica LD', neutral: { en: 'Isotretinoin formulation D', fr: 'Isotrétinoïne, formulation D' }, mol: 'isotretinoin', strengths: [8, 16, 24, 32], nonSubst: true, box: 30, demo: { 8: 1.65, 16: 2.25, 24: 2.85, 32: 3.35 }, note: { en: 'Milligram strengths are not equivalent to other isotretinoin products (32 mg ≈ Absorica 40 mg). Sold in boxes of 30 capsules.', fr: 'Les teneurs en mg ne sont pas équivalentes aux autres isotrétinoïnes (32 mg ≈ Absorica 40 mg). Boîtes de 30 capsules.' } },
+    { id: 'accutane', type: 'iso', name: 'Accutane', neutral: { en: 'Isotretinoin brand A', fr: 'Isotrétinoïne, marque A' }, mol: 'isotretinoin', strengths: [10, 40], group: 'iso-std', demo: { 10: 0.9776, 40: 1.9173 } },
+    { id: 'clarus', type: 'iso', name: 'Clarus', neutral: { en: 'Isotretinoin brand B', fr: 'Isotrétinoïne, marque B' }, mol: 'isotretinoin', strengths: [10, 40], group: 'iso-std', demo: { 10: 0.9313, 40: 1.9003 } },
+    { id: 'epuris', type: 'iso', name: 'Epuris', neutral: { en: 'Isotretinoin formulation C', fr: 'Isotrétinoïne, formulation C' }, mol: 'isotretinoin', strengths: [10, 20, 30, 40], nonSubst: true, demo: { 10: 1.5134, 20: 2.0941, 30: 2.6337, 40: 3.0877 }, note: { en: 'Monograph: should not be substituted with other isotretinoin formulations.', fr: 'Monographie : ne doit pas être substitué par d’autres formulations d’isotrétinoïne.' } },
+
+    { id: 'benzaclin', type: 'top', name: 'BenzaClin gel', neutral: { en: 'Clindamycin/BPO gel B', fr: 'Gel clindamycine/PBO B' }, mol: 'cl1-bpo5', ingr: { en: 'Clindamycin 1% + benzoyl peroxide 5%', fr: 'Clindamycine 1 % + peroxyde de benzoyle 5 %' }, dosing: 'bid', ref: 35, group: 'cl1bpo5-kit', recon: true },
+    { id: 'benzamycin', type: 'top', name: 'Benzamycin gel', neutral: { en: 'Erythromycin/BPO gel', fr: 'Gel érythromycine/PBO' }, mol: 'ery3-bpo5', ingr: { en: 'Erythromycin 3% + benzoyl peroxide 5%', fr: 'Érythromycine 3 % + peroxyde de benzoyle 5 %' }, dosing: 'bid', ref: 55, recon: true, discontinued: '2026-01-21', discSrc: 'hc_benzamycin' },
+    { id: 'biacna', type: 'top', name: 'Biacna gel', neutral: { en: 'Clindamycin/tretinoin gel', fr: 'Gel clindamycine/trétinoïne' }, mol: 'cl1-tre025', ingr: { en: 'Clindamycin 1% (as phosphate 1.2%) + tretinoin 0.025%', fr: 'Clindamycine 1 % (phosphate 1,2 %) + trétinoïne 0,025 %' }, dosing: 'qd', ref: 50, shortage: true },
+    { id: 'cabtreo', type: 'top', name: 'Cabtreo gel (pump)', neutral: { en: 'Triple-combination gel', fr: 'Gel à triple association' }, mol: 'cl12-ada015-bpo31', ingr: { en: 'Clindamycin 1.2% + adapalene 0.15% + benzoyl peroxide 3.1%', fr: 'Clindamycine 1,2 % + adapalène 0,15 % + peroxyde de benzoyle 3,1 %' }, dosing: 'qd', ref: 95, srcInfo: 'hc_cabtreo' },
+    { id: 'clindoxyl', type: 'top', name: 'Clindoxyl gel', neutral: { en: 'Clindamycin/BPO gel A', fr: 'Gel clindamycine/PBO A' }, mol: 'cl1-bpo5', ingr: { en: 'Clindamycin 1% + benzoyl peroxide 5%', fr: 'Clindamycine 1 % + peroxyde de benzoyle 5 %' }, dosing: 'qd', ref: 25, group: 'cl1bpo5-gel' },
+    { id: 'clindoxyl_adv', type: 'top', name: 'Clindoxyl ADV gel', neutral: { en: 'Clindamycin/BPO 3% gel', fr: 'Gel clindamycine/PBO 3 %' }, mol: 'cl1-bpo3', ingr: { en: 'Clindamycin 1% + benzoyl peroxide 3%', fr: 'Clindamycine 1 % + peroxyde de benzoyle 3 %' }, dosing: 'qd', ref: 30 },
+    { id: 'tactupump', type: 'top', name: 'TactuPump gel', neutral: { en: 'Adapalene/BPO gel', fr: 'Gel adapalène/PBO' }, mol: 'ada01-bpo25', ingr: { en: 'Adapalene 0.1% + benzoyl peroxide 2.5%', fr: 'Adapalène 0,1 % + peroxyde de benzoyle 2,5 %' }, dosing: 'qd', ref: 45 },
+    { id: 'tactupump_forte', type: 'top', name: 'TactuPump Forte gel', neutral: { en: 'Adapalene 0.3%/BPO gel', fr: 'Gel adapalène 0,3 %/PBO' }, mol: 'ada03-bpo25', ingr: { en: 'Adapalene 0.3% + benzoyl peroxide 2.5%', fr: 'Adapalène 0,3 % + peroxyde de benzoyle 2,5 %' }, dosing: 'qd', ref: 70 },
+    { id: 'taro_gel', type: 'top', name: 'Taro clindamycin/BPO gel', neutral: { en: 'Clindamycin/BPO gel, generic', fr: 'Gel clindamycine/PBO, générique' }, mol: 'cl1-bpo5', ingr: { en: 'Clindamycin 1% + benzoyl peroxide 5% (generic)', fr: 'Clindamycine 1 % + peroxyde de benzoyle 5 % (générique)' }, dosing: 'qd', generic: true, group: 'cl1bpo5-gel', onlyJur: ['AB', 'ON'] },
+    { id: 'taro_kit', type: 'top', name: 'Taro clindamycin/BPO kit', neutral: { en: 'Clindamycin/BPO kit, generic', fr: 'Trousse clindamycine/PBO, générique' }, mol: 'cl1-bpo5', ingr: { en: 'Clindamycin 1% + benzoyl peroxide 5% (generic kit)', fr: 'Clindamycine 1 % + peroxyde de benzoyle 5 % (trousse générique)' }, dosing: 'bid', generic: true, group: 'cl1bpo5-kit', recon: true, onlyJur: ['AB'] },
+    { id: 'twyneo', type: 'top', name: 'Twyneo cream', neutral: { en: 'Tretinoin/BPO cream', fr: 'Crème trétinoïne/PBO' }, mol: 'tre01-bpo3', ingr: { en: 'Tretinoin 0.1% + benzoyl peroxide 3%', fr: 'Trétinoïne 0,1 % + peroxyde de benzoyle 3 %' }, dosing: 'qd', ref: null, srcInfo: 'hc_twyneo' }
+  ],
+
+  /* --------------------- Product × jurisdiction cells ------------------
+     Anything not listed here is "not_verified".                             */
+  cells: {
+    AB: {
+      accutane:      { st: 'listed', v: 'verified', src: 'abc_2025', price: { 10: 0.9776, 40: 1.9173 }, priceSrc: { 10: 'abc_2025_06', 40: 'abc_2017' }, priceV: { 10: 'verified', 40: 'partial' }, interch: true, rule: 'lca' },
+      clarus:        { st: 'listed', v: 'verified', src: 'abc_2025', price: { 10: 0.9313, 40: 1.9003 }, priceSrc: { 10: 'abc_2025', 40: 'abc_2025' }, interch: true, rule: 'lca' },
+      clindoxyl:     { st: 'sa', v: 'verified', src: 'adbl', price: 0.7680, interch: true, rule: 'lca' },
+      taro_gel:      { st: 'sa', v: 'verified', src: 'adbl', price: 0.6857, interch: true, rule: 'lca' },
+      taro_kit:      { st: 'sa', v: 'verified', src: 'adbl', price: 0.7422, interch: true, rule: 'lca' },
+      benzaclin:     { st: 'sa', v: 'verified', src: 'adbl', price: 1.1757, interch: true, rule: 'lca', groupV: 'partial', note: { en: 'Interchangeable on the ADBL; grouping with the Taro kit assumed (verify).', fr: 'Interchangeable sur l’ADBL; regroupement avec la trousse Taro présumé (à vérifier).' } },
+      clindoxyl_adv: { st: 'sa', v: 'verified', src: 'adbl', price: 0.8436, interch: false },
+      benzamycin:    { st: 'not_benefit', v: 'verified', src: 'adbl' },
+      cabtreo:       { st: 'listed_tu', v: 'partial', src: 'adbl', price: 3.0074, priceV: 'verified', note: { en: 'On the ADBL at $3.0074/g. Coverage type (Special Authorization or regular benefit) not verified.', fr: 'Sur l’ADBL à 3,0074 $/g. Type de couverture (autorisation spéciale ou garantie régulière) non vérifié.' } }
+    },
+    BC: {
+      accutane:      { st: 'regular', v: 'partial', src: 'bc_2013' },
+      clarus:        { st: 'regular', v: 'partial', src: 'bc_2013' },
+      epuris:        { st: 'regular', v: 'verified', src: 'bc_epuris' },
+      clindoxyl_adv: { st: 'not_benefit', v: 'verified', src: 'bc_form' },
+      biacna:        { st: 'not_benefit', v: 'verified', src: 'bc_form' },
+      tactupump:     { st: 'not_benefit', v: 'verified', src: 'bc_form' },
+      cabtreo:       { st: 'not_benefit', v: 'verified', src: 'bc_form' },
+      twyneo:        { st: 'not_verified', v: 'not_verified', src: 'bc_pad', note: { en: 'Listed as “recently approved”, no price.', fr: 'Indiqué « récemment approuvé », sans prix.' } }
+    },
+    ON: {
+      epuris:        { st: 'general', v: 'verified', src: 'odb', price: { 10: 1.5134, 20: 2.0941, 30: 2.6337, 40: 3.0877 }, interch: false },
+      clindoxyl:     { st: 'general', v: 'verified', src: 'odb', price: 0.7500, interch: true, rule: 'lca', planPays: 0.6857 },
+      taro_gel:      { st: 'general', v: 'demo', src: 'odb', price: 0.6857, interch: true, rule: 'lca', note: { en: 'ODB pays $0.6857/g for this interchangeable group; the generic product listing is a demo mapping (verify).', fr: 'Le PMO paie 0,6857 $/g pour ce groupe interchangeable; l’inscription du générique est une correspondance de démo (à vérifier).' } },
+      tactupump:     { st: 'ofi', v: 'verified', src: 'odb' },
+      tactupump_forte: { st: 'ofi', v: 'verified', src: 'odb' },
+      cabtreo:       { st: 'lu', v: 'verified', src: 'odb', price: 2.9483, lu: '724', luAuth: { en: '1-year authorization', fr: 'autorisation de 1 an' }, criteria: { en: 'Acne vulgaris in patients 12 years of age and older.', fr: 'Acné vulgaire chez les patients de 12 ans et plus.' } }
+    },
+    QC: {
+      accutane:      { st: 'listed', v: 'partial', src: 'ramq_178', note: { en: 'Isotretinoin 10 and 40 mg are on the RAMQ list; confirm this brand.', fr: 'L’isotrétinoïne 10 et 40 mg est sur la liste RAMQ; confirmer cette marque.' } },
+      clarus:        { st: 'listed', v: 'partial', src: 'ramq_178', note: { en: 'Isotretinoin 10 and 40 mg are on the RAMQ list; confirm this brand.', fr: 'L’isotrétinoïne 10 et 40 mg est sur la liste RAMQ; confirmer cette marque.' } },
+      epuris:        { st: 'not_listed', v: 'verified', src: 'inesss_epuris' },
+      clindoxyl:     { st: 'not_listed', v: 'demo', src: 'qc_2022' },
+      biacna:        { st: 'not_listed', v: 'demo', src: 'qc_2022' },
+      tactupump:     { st: 'not_listed', v: 'demo', src: 'qc_2022' }
+    },
+    NIHB: {}
+  },
+
+  /* LU / SA criteria text (load from the formulary; until then flagged) */
+  criteria: {
+    AB_sa: { en: 'Criteria to load from the ADBL Special Authorization section.', fr: 'Critères à charger depuis la section Autorisation spéciale de l’ADBL.' }
+  },
+
+  /* Demo rejection codes. Replace with the switch vendor's code table. */
+  rejectCodes: {
+    'D-SA1': { en: 'Special Authorization required: no approval on file', fr: 'Autorisation spéciale requise : aucune approbation au dossier', act: { en: 'Submit a Special Authorization request', fr: 'Soumettre une demande d’autorisation spéciale' } },
+    'D-LU1': { en: 'Limited Use code missing or not valid', fr: 'Code d’usage limité absent ou non valide', act: { en: 'Write the LU code on the prescription', fr: 'Inscrire le code UL sur l’ordonnance' } },
+    'D-NB1': { en: 'Product is not a benefit under this plan', fr: 'Produit non couvert par ce régime', act: { en: 'Patient pays in full, or the prescriber reviews a covered option', fr: 'Le patient paie au complet, ou le prescripteur revoit une option couverte' } },
+    'D-ELG': { en: 'Coverage not found for this person on the claim date', fr: 'Aucune couverture trouvée pour cette personne à la date de la demande', act: { en: 'Confirm the patient’s coverage details', fr: 'Confirmer la couverture du patient' } },
+    'D-DAY': { en: 'Days’ supply exceeds the plan or product limit', fr: 'Durée de traitement supérieure à la limite du régime ou du produit', act: { en: 'Reduce days per fill', fr: 'Réduire les jours par exécution' } },
+    'D-COB': { en: 'Other coverage must be billed first', fr: 'L’autre couverture doit être facturée d’abord', act: { en: 'Bill the private plan first', fr: 'Facturer d’abord le régime privé' } }
+  },
+
+  /* FSA centroids (approximate, demo) */
+  fsa: {
+    V6B: [49.279, -123.115, 'Vancouver'], V8W: [48.424, -123.366, 'Victoria'],
+    T2P: [51.047, -114.072, 'Calgary'], T3A: [51.123, -114.149, 'Calgary'], T5J: [53.543, -113.495, 'Edmonton'], T6G: [53.515, -113.524, 'Edmonton'], T4N: [52.268, -113.811, 'Red Deer'], T1J: [49.694, -112.842, 'Lethbridge'],
+    S4P: [50.447, -104.612, 'Regina'], S7K: [52.134, -106.648, 'Saskatoon'], R3C: [49.894, -97.140, 'Winnipeg'],
+    M5V: [43.643, -79.391, 'Toronto'], L5B: [43.590, -79.645, 'Mississauga'], K1P: [45.421, -75.697, 'Ottawa'],
+    H2T: [45.523, -73.590, 'Montréal'], G1R: [46.811, -71.213, 'Québec'], J8Y: [45.440, -75.735, 'Gatineau'],
+    E3B: [45.950, -66.667, 'Fredericton'], B3J: [44.649, -63.575, 'Halifax'], C1A: [46.238, -63.131, 'Charlottetown'], A1C: [47.564, -52.708, 'St. John’s'],
+    Y1A: [60.721, -135.057, 'Whitehorse'], X1A: [62.454, -114.372, 'Yellowknife'], X0A: [63.749, -68.517, 'Iqaluit']
+  },
+  /* First letter of a postal code → province or territory (X is split by FSA) */
+  fsaLetter: { A: 'NL', B: 'NS', C: 'PE', E: 'NB', G: 'QC', H: 'QC', J: 'QC', K: 'ON', L: 'ON', M: 'ON', N: 'ON', P: 'ON', R: 'MB', S: 'SK', T: 'AB', V: 'BC', Y: 'YT' },
+  fsaX: { X0A: 'NU', X0B: 'NU', X0C: 'NU', X0E: 'NT', X0G: 'NT', X1A: 'NT' },
+
+  /* Fictional pharmacies, neighbourhood-level locations only */
+  pharmacies: [
+    { id: 'ab1', name: 'Larkspur Pharmacy', area: 'Calgary · Beltline', jur: 'AB', ll: [51.040, -114.076], partner: true, fr: false, delivery: true },
+    { id: 'ab2', name: 'Cobalt Street Pharmacy', area: 'Calgary · East Village', jur: 'AB', ll: [51.045, -114.051], partner: false, fr: false, delivery: false },
+    { id: 'ab3', name: 'Foothill Lantern Pharmacy', area: 'Calgary · Varsity', jur: 'AB', ll: [51.088, -114.139], partner: true, fr: true, delivery: true },
+    { id: 'ab4', name: 'Rivergate Pharmacy', area: 'Edmonton · Downtown', jur: 'AB', ll: [53.545, -113.490], partner: true, fr: false, delivery: true },
+    { id: 'ab5', name: 'Quadrant Pharmacy', area: 'Edmonton · Garneau', jur: 'AB', ll: [53.521, -113.515], partner: false, fr: true, delivery: false },
+    { id: 'ab6', name: 'Sylvan Row Pharmacy', area: 'Red Deer · Downtown', jur: 'AB', ll: [52.270, -113.809], partner: true, fr: false, delivery: false },
+    { id: 'ab7', name: 'Coulee Light Pharmacy', area: 'Lethbridge · Downtown', jur: 'AB', ll: [49.696, -112.838], partner: false, fr: false, delivery: false },
+    { id: 'bc1', name: 'Saltglass Pharmacy', area: 'Vancouver · Yaletown', jur: 'BC', ll: [49.275, -123.121], partner: true, fr: false, delivery: true },
+    { id: 'bc2', name: 'Fernhollow Pharmacy', area: 'Victoria · Fernwood', jur: 'BC', ll: [48.430, -123.345], partner: false, fr: false, delivery: false },
+    { id: 'sk1', name: 'Wheatlight Pharmacy', area: 'Regina · Cathedral', jur: 'SK', ll: [50.445, -104.630], partner: false, fr: false, delivery: false },
+    { id: 'mb1', name: 'Bisonfield Pharmacy', area: 'Winnipeg · Exchange District', jur: 'MB', ll: [49.899, -97.138], partner: true, fr: true, delivery: false },
+    { id: 'on1', name: 'Lindenmark Pharmacy', area: 'Toronto · King West', jur: 'ON', ll: [43.644, -79.401], partner: true, fr: false, delivery: true },
+    { id: 'on2', name: 'Copperleaf Pharmacy', area: 'Ottawa · Centretown', jur: 'ON', ll: [45.416, -75.700], partner: true, fr: true, delivery: false },
+    { id: 'qc1', name: 'Pharmacie Bleu Ardoise', area: 'Montréal · Plateau', jur: 'QC', ll: [45.525, -73.585], partner: true, fr: true, delivery: true },
+    { id: 'qc2', name: 'Pharmacie Grand-Héron', area: 'Gatineau · Hull', jur: 'QC', ll: [45.430, -75.721], partner: false, fr: true, delivery: false },
+    { id: 'nb1', name: 'Pharmacie Elmstone', area: 'Fredericton · Downtown', jur: 'NB', ll: [45.960, -66.640], partner: false, fr: true, delivery: false },
+    { id: 'ns1', name: 'Gullwing Pharmacy', area: 'Halifax · Downtown', jur: 'NS', ll: [44.647, -63.580], partner: true, fr: false, delivery: false },
+    { id: 'pe1', name: 'Tidewater Lantern Pharmacy', area: 'Charlottetown · Downtown', jur: 'PE', ll: [46.234, -63.127], partner: false, fr: false, delivery: false },
+    { id: 'nl1', name: 'Signal Tern Pharmacy', area: 'St. John’s · Downtown', jur: 'NL', ll: [47.567, -52.705], partner: false, fr: false, delivery: false },
+    { id: 'yt1', name: 'Aurora Kettle Pharmacy', area: 'Whitehorse · Downtown', jur: 'YT', ll: [60.720, -135.052], partner: false, fr: false, delivery: false }
+  ],
+
+  /* --------------------------- Demo patients ---------------------------
+     Invented. "truth" is the year-to-date and plan state the simulated
+     pharmacy sees (Path B).                                              */
+  patients: [
+    { id: 'jordan', name: 'Jordan W.', age: 24, jur: 'AB', city: 'Calgary', fsa: 'T2P', cbp: null,
+      plans: [{ type: 'public', prog: 'ab_nongroup', family: false }],
+      rx: { prod: 'clindoxyl', grams: 30, days: 28, fills: 3, noSub: false },
+      sa: {}, truth: { sa: {} } },
+    { id: 'harpreet', name: 'Harpreet S.', age: 17, jur: 'AB', city: 'Edmonton', fsa: 'T5J', cbp: true,
+      plans: [{ type: 'private', id: 'p_harpreet', carrier: { en: 'Parent’s employer plan (demo carrier)', fr: 'Régime de l’employeur du parent (assureur de démo)' }, coins: 0.80, dependent: true }, { type: 'public', prog: 'ab_nongroup', family: true }],
+      rx: { prod: 'accutane', strength: 40, cpd: 1, days: 30, fills: 5, noSub: true },
+      sa: {}, truth: {} },
+    { id: 'dale', name: 'Dale M.', age: 68, jur: 'AB', city: 'Red Deer', fsa: 'T4N', cbp: null,
+      plans: [{ type: 'public', prog: 'ab_seniors' }],
+      rx: { prod: 'cabtreo', grams: 50, days: 30, fills: 3, noSub: false },
+      sa: {}, truth: {} },
+    { id: 'sam', name: 'Sam R.', age: 30, jur: 'AB', city: 'Lethbridge', fsa: 'T1J', cbp: null,
+      plans: [],
+      rx: { prod: 'tactupump', grams: 30, days: 28, fills: 3, noSub: false },
+      sa: {}, truth: {} },
+    { id: 'maya', name: 'Maya T.', age: 17, jur: 'ON', city: 'Toronto', fsa: 'M5V', cbp: true,
+      plans: [{ type: 'public', prog: 'on_ohip_plus' }],
+      rx: { prod: 'epuris', strength: 30, cpd: 1, days: 30, fills: 5, noSub: false },
+      sa: {}, truth: { plans: [{ type: 'private', id: 'p_maya', carrier: { en: 'Parent’s employer plan (found at the pharmacy)', fr: 'Régime de l’employeur du parent (trouvé à la pharmacie)' }, coins: 0.80, dependent: true }, { type: 'public', prog: 'on_ohip_plus' }] } },
+    { id: 'noah', name: 'Noah L.', age: 22, jur: 'QC', city: 'Montréal', fsa: 'H2T', cbp: false,
+      plans: [{ type: 'public', prog: 'qc_ramq', category: 'student' }],
+      rx: { prod: 'clarus', strength: 40, cpd: 1, days: 30, fills: 5, noSub: false },
+      sa: {}, truth: {} },
+    { id: 'ava', name: 'Ava C.', age: 26, jur: 'BC', city: 'Vancouver', fsa: 'V6B', cbp: true,
+      plans: [{ type: 'public', prog: 'bc_fair' }],
+      rx: { prod: 'epuris', strength: 20, cpd: 1, days: 30, fills: 5, noSub: false },
+      sa: {}, truth: { ytd: { 'bc_fair:ded': 180, 'bc_fair:oop:year': 180 } } },
+    { id: 'liam', name: 'Liam N.', age: 19, jur: 'NS', city: 'Halifax', fsa: 'B3J', cbp: null, movedFrom: 'AB',
+      plans: [],
+      rx: { prod: 'clindoxyl', grams: 30, days: 28, fills: 3, noSub: false },
+      sa: {}, truth: { reject: 'X7Q' } },
+    { id: 'tanis', name: 'Tanis K.', age: 34, jur: 'MB', city: 'Winnipeg', fsa: 'R3C', cbp: null,
+      plans: [{ type: 'federal', prog: 'nihb' }],
+      rx: { prod: 'clindoxyl', grams: 30, days: 28, fills: 3, noSub: false },
+      sa: {}, truth: { cells: { NIHB: { clindoxyl: 'open' } } } }
+  ]
+};
+/* =====================================================================
+   I18N — every UI string goes through this dictionary.
+   ===================================================================== */
+const I18N = {
+  en: {
+    tagline: 'Acne therapy coverage check for clinics',
+    nav_check: 'Check coverage', nav_console: 'Pharmacy console', nav_audit: 'Audit log',
+    lang_btn: 'Français', lang_name: 'English',
+    banner: 'Demo prototype: invented patients, fictional pharmacies, simulated pharmacy checks. Not for clinical or billing use.',
+    banner_public: 'PUBLIC DEMO: product names are hidden and every figure is demo data. Nothing here is real coverage information.',
+    demo_tag: 'Demo data',
+    s1: 'Patient', s1_hint: 'Demo patients (invented)', yrs: '{n} y', no_plans: 'No coverage on file', cbp_yes: 'Can become pregnant', moved: 'Moved from {j}',
+    plan_private: 'Private {p}%', plan_dependent: 'dependent',
+    s2: 'Consent', consA: '(a) Use coverage from the clinic file',
+    consA_txt: 'The patient agrees that the clinic may use the coverage details in its file (public program, private carrier and group, date of birth) to estimate coverage for this prescription.',
+    consB: '(b) Send to a partner pharmacy for an exact amount',
+    consB_txt: 'The patient agrees that the clinic may send this prescription and the coverage details to the selected partner pharmacy for a non-billable test claim. The pharmacy keeps nothing after the check.',
+    consB_needA: 'Allowed only after consent (a).', cons_rec: 'Recorded {t} · version {v} · scope {s}', cons_off: 'Not given',
+    withdraw: 'Withdraw consent and delete data', withdrawn: 'Consent withdrawn. Demo data for this patient was deleted and the deletion was logged.',
+    s3: 'Prescription', therapy: 'Therapy type', iso: 'Oral isotretinoin', top: 'Topical combination', product: 'Product', strength: 'Strength',
+    cpd: 'Capsules per day', days: 'Days per fill', fills: 'Fills in the course', grams: 'Grams per fill', nosub: 'No substitution',
+    cbp_field: 'Patient can become pregnant', discontinued_short: 'discontinued',
+    ytd: 'Already paid this year', ytd_none: 'No year-to-date amounts are needed for this patient’s plans.', ytd_hint: 'Leave blank if unknown: the estimate will show a range.',
+    f_ded: 'Deductible paid ({plan}, {per})', f_oop: 'Paid toward the {plan} maximum ({per})', f_pded: 'Deductible paid ({plan})', f_pmax: 'Plan maximum already used ({plan})',
+    per_year: 'this calendar year', per_month: 'this month', per_ramqyear: 'since July 1', per_odbyear: 'since August 1',
+    err_iso30: 'Blocked: for patients who can become pregnant, each isotretinoin prescription covers at most 30 days of treatment (product monographs).',
+    err_cpd: 'Enter capsules per day.', err_days: 'Enter days per fill.', err_grams: 'Enter grams per fill.', err_fills: 'Fills must be between 1 and 12.',
+    s4: 'Pharmacy', postal: 'Postal code', postal_ph: 'e.g. T2P or T2P 1J9', postal_hint: 'Only the first three characters (FSA) are used and logged.',
+    radius: 'Radius', f_partner: 'Partner (exact amount)', f_fr: 'Service in French', f_delivery: 'Home delivery', search: 'Search',
+    invalid_postal: 'That is not a Canadian postal code. Enter an FSA (A1A) or a full code (A1A 1A1).',
+    unknown_fsa: 'FSA {f} is not in the demo table. Showing every pharmacy licensed in {j}, without distances.',
+    mismatch: 'This postal code is in {pj}; the coverage file says {j}. Confirm where the patient lives before routing.',
+    hidden: '{n} nearby pharmacy hidden: not licensed in {j}.', hidden_n: '{n} nearby pharmacies hidden: not licensed in {j}.',
+    none_found: 'No licensed pharmacy matches. Widen the radius or clear a filter.',
+    ph_partner: 'Partner', ph_nonpartner: 'Not a partner', ph_fr: 'Français', ph_delivery: 'Delivery (not active in this phase)',
+    select: 'Select', selected: 'Selected', km: '{d} km', nonpartner_note: 'Not a partner pharmacy: exact amount confirmed at the counter.',
+    ph_disclosure: 'Sorted by distance only. Partner pharmacies have a data-processing agreement; no fee depends on the product dispensed. Directory is demo data.',
+    s5: 'Check', check_btn: 'Check coverage', need_consentA: 'Turn on consent (a) to use the coverage on file.',
+    empty_title: 'No check yet', empty_body: 'Pick a patient, record consent, enter the prescription, then check coverage. The estimate is immediate; a partner pharmacy returns the exact amount.',
+    rail1: 'Estimate ready', rail2: 'Pharmacy check running', rail3: 'Exact amount back',
+    skip_consent: 'skipped: no pharmacy consent', skip_none: 'skipped: no pharmacy selected', skip_partner: 'skipped: not a partner pharmacy', skip_bill: 'skipped: billability not confirmed', skip_err: 'skipped: prescription blocked',
+    stale: 'The prescription changed. This result is out of date.', stale_btn: 'Check again',
+    rc_title: 'Adjudication receipt', rc_claim: 'Claim date {d}', rc_rules: '{v}', rc_pharm: 'Pharmacy: {p}', rc_nopharm: 'No pharmacy selected',
+    pays: 'Patient pays', per_fill: 'per fill', lab_exact_v: 'Exact, verified by pharmacy', lab_exact: 'Exact, from the pharmacy test claim', lab_est: 'Estimate, not yet verified',
+    range_note: 'Range because year-to-date amounts are missing: {f}.', nv_slab: 'Not verified', upto: 'Up to {x} per fill if the public plan pays nothing.',
+    after_sa: 'after Special Authorization approval', cond_tu: 'if covered: coverage type not verified', cond_lu: 'with LU code {c} on the prescription',
+    sst_covered: 'Covered', sst_sa: 'Covered after SA approval', sst_notcov: 'Not covered', sst_unknown: 'Coverage not verified', sst_cash: 'No coverage: full price', sst_disc: 'Discontinued', sst_blocked: 'Blocked', sst_noprice: 'No price available', sst_partial: 'Partly covered',
+    po: 'Payer order', po_ab_after: '{priv} pays first. {pub} pays last (Alberta rule since Oct 1, 2026).',
+    po_ab_before: '{pub} pays first, then {priv} (Alberta rule before Oct 1, 2026).',
+    po_single: '{p} is the only payer.', po_none: 'No payer on file: the patient pays the full price.',
+    po_default: '{list}. Order assumed: verify with the plans.', po_nihb: 'NIHB pays last (federal payer of last resort).', po_then: ' then ',
+    course: 'Course total', course_sub: '{n} fills · {d} days each', c_patient: 'Patient', c_plans: 'Plans', crosses_year: 'The course crosses January 1: annual deductibles and maximums restart.', crosses_ramq: 'The course crosses July 1: the RAMQ annual maximum restarts.',
+    bd: 'Breakdown, first fill', bd_drug: 'Drug cost', bd_qty: '{q} × {u}', bd_markup: 'Pharmacy markup ({p}%)', bd_fee: 'Dispensing fee', bd_total: 'Total claim',
+    bd_elig: 'Plan-eligible amount (lowest interchangeable price)', bd_diff: 'Generic or LCA price difference', bd_pays: '{p} pays', bd_pays_nv: '{p}: not verified, check the {f}',
+    bd_pays_notcov: '{p}: not a benefit, pays $0', bd_pays_params: '{p}: parameters not loaded', bd_patient: 'Patient pays',
+    bd_share_copay: 'Co-payment {pct}% to a maximum of {max} per prescription', bd_share_fixed: 'Co-payment up to {x} per prescription', bd_share_ded: 'Deductible {x} ({per}), then {c}% co-insurance', bd_share_cap: 'Maximum contribution {list}', bd_share_zero: 'No patient co-payment', bd_share_priv: 'Plan pays {c}%', bd_share_free: 'Free category: {c}',
+    basis_listed: 'Listed price', basis_reference: 'Reference cost (BC PAD, Mar 2026: McKesson cost, no markup or fee)', basis_demo: 'Demo price: verify',
+    subst_line: 'Priced as the interchangeable product the pharmacy may dispense: {n} at {u}. Tick “No substitution” to price {b}.',
+    unit_cap: 'capsule', unit_g: 'g',
+    ns: 'What to do next',
+    ns_sa: 'Submit a Special Authorization request to {who}. Until it is approved, the claim does not pay.', ns_sa_ok: 'Special Authorization marked approved (demo).', ns_criteria: 'Criteria: {c}',
+    ns_lu: 'Write LU code {c} on the prescription ({a}).',
+    ns_notcov: 'Not a benefit under {p}: the patient pays in full. Review a covered option (prescriber’s decision).',
+    ns_lca: 'Patient pays the price difference ({d}). Consider allowing substitution (prescriber’s decision).',
+    ns_subst: 'Substitution allowed: the pharmacy may dispense {n}.',
+    ns_lastresort: 'Bill the private plan first; the Alberta government plan pays last.',
+    ns_unverified: 'Coverage not verified for {j}. Check the {f}, or run the pharmacy test claim: it gives the authoritative answer.',
+    ns_params: 'Program parameters for {p} are not loaded. Run the pharmacy test claim.',
+    ns_typeu: 'Confirm the coverage type on the ADBL. If it is Special Authorization, submit the request before the first fill.',
+    ns_nonsubst: 'This formulation cannot be substituted with other isotretinoin products. Information only.',
+    ns_excl_has_private: '{p} does not apply: the patient has a private plan, which pays.',
+    ns_excl_age: '{p} does not apply at age {a}.', ns_excl_oop_jur: '{p} is from another province and is not billed here (verify).',
+    ns_nocoverage: 'No coverage on file. Ask the patient about coverage and add it to the file.',
+    ns_moved: 'Recently moved from {j}: coverage may be in transition between provinces. Confirm which plan applies (verify).',
+    ns_disc: 'Discontinued on {d} (Health Canada). Review an alternative.', ns_noprice: 'No price is available for this product in {j}. A pharmacy test claim can return one.',
+    ns_isorules: 'Isotretinoin dispensing rules apply: see the checklist below.', ns_add_cov: 'The pharmacy found coverage that is not in the clinic file. Add it to the file.',
+    ns_shortage: 'Recurring supply shortages are reported. Confirm stock with the pharmacy.', ns_recon: 'The pharmacist reconstitutes this product at dispensing.',
+    ns_box: 'Sold in boxes of 30 capsules: the pharmacy may round the quantity.', ns_bid: 'Applied twice daily: a fill may need more grams than a once-daily product.',
+    ns_nosub_exc: 'Some plans pay the brand when “No substitution” is medically justified (for example a documented reaction). Not modelled: verify with the plan.',
+    ns_none: 'No barrier found.',
+    chk: 'Isotretinoin dispensing checklist', chk_note: 'Per Canadian product monographs; confirm current wording. This is a dispensing checklist, not a prior authorization.',
+    chk_1: 'Written informed consent signed', chk_2: 'Two negative pregnancy tests before starting', chk_3: 'Monthly pregnancy test during treatment, and one after stopping', chk_4: 'Two methods of contraception',
+    chk_5: 'Each prescription covers at most 30 days of treatment', chk_6: 'Dispense within 7 days of the prescription', chk_na: 'Items 2 to 5 apply to patients who can become pregnant.',
+    cmp: 'Compare options', cmp_mol: 'Same molecule', cmp_all: 'All products for this therapy type',
+    cmp_prod: 'Product', cmp_cov: 'Coverage', cmp_fill: 'Per fill', cmp_course: 'Course total', cmp_lowest: 'Lowest-cost covered option', cmp_disc: 'Discontinued: not ranked',
+    cmp_nv: 'Not verified', cmp_noprice: 'No price', cmp_near: 'nearest strength {s} mg (not equivalent mg for mg)', cmp_this: 'this prescription', cmp_priv: 'private plan',
+    cmp_note: 'Same method for every product, each priced as named (no substitution). Sorted by the patient’s course total, then name. Never sorted by commercial relationship. The choice is the prescriber’s.',
+    how: 'How this was calculated', json: 'API output (JSON)', copy: 'Copy', copied: 'Copied', copy_fail: 'Select the text and copy it.',
+    as_claim: 'Claim date {d} (today). Fills every {n} days: fill dates {list}.', as_settings: 'Pharmacy markup {p}% and dispensing fee {f} are demo settings (verify).',
+    as_basis: 'Price basis: {b} ({u} per {unit}).', as_public: 'A public plan pays its own listed price; where a lower interchangeable price exists it pays only up to that price.',
+    as_cob: 'Coordination: a government plan that pays last covers the remaining balance up to what it would have paid first, and never the brand price difference. Engine assumption: verify with the plan.',
+    as_ytd: 'Year-to-date amounts: {list}.', as_ytd_none: 'none needed', as_ytd_missing: 'missing, shown as a range (low assumes deductibles met and maximums reached; high assumes nothing paid yet)',
+    as_noguess: 'Where a status is not verified, no public-plan amount is computed.',
+    how_status: 'Status sources', how_prog: 'Program parameters',
+    disclaimer: 'Estimate based on plan rules as of {d} ({v}); final coverage is determined at dispensing. No clinical advice: Rx Assist never recommends a product.',
+    neutral: 'Neutrality: the same method for every product; the default product is the first alphabetically; nothing is ranked by commercial relationship. Partner pharmacies have a data-processing agreement and no fee depends on the product dispensed.',
+    privacy: 'Privacy: {l}. Health and plan data are used only for this check.',
+    b_paid: 'Test claim {r}: paid.', b_cash: 'Test claim {r}: no plan to bill, cash price.', b_rej: 'Test claim {r}: rejected, code {c}.', b_rej_known: '{m}. Next: {a}.',
+    b_unknown: 'Code {c} is not in the lookup table. Contact the pharmacy.', b_unavail: 'Test claim {r}: the simulated switch has no answer for this product. In production, the switch answers.',
+    b_after: 'Pharmacy’s calculated amount after approval: {x} per fill.', approve_btn: 'Mark approved and re-run (demo)',
+    rec_agreed: 'Verified by pharmacy: matches the estimate.', rec_agreed_range: 'Verified by pharmacy: within the estimate range.',
+    rec_dis: 'The pharmacy result differs from the estimate ({d}). The live result is authoritative; the difference is flagged to the clinic and logged with both values.',
+    rec_b_answers: 'The pharmacy answered a cell marked “not verified”. This is a simulated response, not a verification of the coverage data.',
+    rec_b_only: 'Live result only: add the coverage the pharmacy found to the file.', rec_single: 'Estimate, not yet verified.',
+    sim: 'Simulated pharmacy response (demo).',
+    st_regular: 'Regular Benefit', st_general: 'General Benefit', st_listed: 'Listed', st_listed_tu: 'Listed, coverage type not verified', st_sa: 'Special Authorization',
+    st_lu: 'Limited Use', st_not_benefit: 'Not a benefit', st_ofi: 'Off-Formulary Interchangeable (not a benefit)', st_not_listed: 'Not listed', st_not_verified: 'Not verified', st_open: 'Open benefit (simulated)', st_excluded: 'Excluded by plan',
+    v_verified: 'Verified', v_partial: 'Verify', v_demo: 'Demo: verify', v_not_verified: 'Not verified', v_reference: 'Reference', v_sim: 'Simulated',
+    v_src: 'Source: {s} ({d})',
+    con: 'Pharmacy console', con_bill: 'Test-claim billability', con_bill_lab: 'Switch vendor confirmation on file (on for the demo)',
+    con_bill_desc: 'In production this stays off until the switch vendor confirms in writing that test claims are non-billable, leave no claim history, and that a rejection does not show on the patient’s record.',
+    con_set: 'Pricing settings (demo, verify)', con_markup: 'Markup %', con_fee: 'Dispensing fee ($)',
+    con_q: 'Test-claim queue', con_q_empty: 'No test claims yet.', q_ref: 'Ref', q_time: 'Time', q_pt: 'Patient', q_prod: 'Product', q_ph: 'Pharmacy', q_res: 'Result', q_share: 'Patient share',
+    con_codes: 'Rejection codes (demo table)', con_codes_note: 'Demo codes: replace with the switch vendor’s table. Unknown codes are shown verbatim with “contact the pharmacy”.', code: 'Code', meaning: 'Meaning', action: 'Action',
+    con_dir: 'Pharmacy directory (demo)', d_name: 'Name', d_area: 'Area', d_jur: 'Licensed in', yes: 'Yes', no: 'No',
+    con_mx: 'Coverage data', con_mx_note: 'Product × jurisdiction status with verification. Use it to see what is verified before a demo.',
+    mx_count: '{v} verified · {p} to re-verify · {d} demo · {n} not verified',
+    aud: 'Audit log', aud_empty: 'Nothing logged yet.', a_when: 'When', a_who: 'Who', a_what: 'What', a_path: 'Path', a_res: 'Result', a_ver: 'Version', a_user: 'clinic-user (demo)', a_pharm: 'pharmacy (simulated)',
+    aud_note: 'Pharmacy searches are logged with the FSA only. Audit entries are kept after consent withdrawal and hold no plan numbers.',
+    a_cons_on: 'Consent ({k}) given', a_cons_off: 'Consent ({k}) turned off', a_withdraw: 'Consent withdrawn; demo data deleted ({n} items)', a_lookup: 'Coverage lookup: {p}, {x}',
+    a_search: 'Pharmacy search, FSA {f}, {r} km', a_select: 'Pharmacy selected: {n}', a_claim: 'Test claim submitted {r}', a_result: 'Adjudication result {r}', a_dis: 'Disagreement flagged: estimate {a}, pharmacy {b}',
+    a_sa: 'Special Authorization marked approved (demo): {p}', a_bill: 'Billability confirmation {v}', a_set: 'Pricing settings changed: markup {m}%, fee {f}', on: 'on', off: 'off', blocked: 'blocked', estimate: 'estimate'
+  },
+  fr: {
+    tagline: 'Vérification de la couverture des traitements de l’acné pour les cliniques',
+    nav_check: 'Vérifier la couverture', nav_console: 'Console pharmacie', nav_audit: 'Journal d’audit',
+    lang_btn: 'English', lang_name: 'Français',
+    banner: 'Prototype de démonstration : patients inventés, pharmacies fictives, vérifications de pharmacie simulées. Ne pas utiliser pour la clinique ni la facturation.',
+    banner_public: 'DÉMO PUBLIQUE : les noms de produits sont masqués et tous les montants sont des données de démo. Rien ici n’est une information de couverture réelle.',
+    demo_tag: 'Données de démo',
+    s1: 'Patient', s1_hint: 'Patients de démo (inventés)', yrs: '{n} ans', no_plans: 'Aucune couverture au dossier', cbp_yes: 'Peut devenir enceinte', moved: 'Arrivé de {j}',
+    plan_private: 'Privé {p} %', plan_dependent: 'personne à charge',
+    s2: 'Consentement', consA: '(a) Utiliser la couverture du dossier de la clinique',
+    consA_txt: 'Le patient accepte que la clinique utilise les renseignements de couverture de son dossier (régime public, assureur et groupe privés, date de naissance) pour estimer la couverture de cette ordonnance.',
+    consB: '(b) Envoyer à une pharmacie partenaire pour un montant exact',
+    consB_txt: 'Le patient accepte que la clinique envoie cette ordonnance et les renseignements de couverture à la pharmacie partenaire choisie pour une demande test non facturable. La pharmacie ne conserve rien après la vérification.',
+    consB_needA: 'Permis seulement après le consentement (a).', cons_rec: 'Enregistré {t} · version {v} · portée {s}', cons_off: 'Non donné',
+    withdraw: 'Retirer le consentement et supprimer les données', withdrawn: 'Consentement retiré. Les données de démo de ce patient ont été supprimées et la suppression a été journalisée.',
+    s3: 'Ordonnance', therapy: 'Type de traitement', iso: 'Isotrétinoïne orale', top: 'Association topique', product: 'Produit', strength: 'Teneur',
+    cpd: 'Capsules par jour', days: 'Jours par exécution', fills: 'Exécutions dans le traitement', grams: 'Grammes par exécution', nosub: 'Ne pas substituer',
+    cbp_field: 'La patiente peut devenir enceinte', discontinued_short: 'abandonné',
+    ytd: 'Déjà payé cette année', ytd_none: 'Aucun montant cumulatif n’est requis pour les régimes de ce patient.', ytd_hint: 'Laisser vide si inconnu : l’estimation affichera une fourchette.',
+    f_ded: 'Franchise payée ({plan}, {per})', f_oop: 'Payé vers le maximum {plan} ({per})', f_pded: 'Franchise payée ({plan})', f_pmax: 'Maximum du régime déjà utilisé ({plan})',
+    per_year: 'cette année civile', per_month: 'ce mois-ci', per_ramqyear: 'depuis le 1er juillet', per_odbyear: 'depuis le 1er août',
+    err_iso30: 'Bloqué : pour les patientes pouvant devenir enceintes, chaque ordonnance d’isotrétinoïne couvre au plus 30 jours de traitement (monographies).',
+    err_cpd: 'Indiquer les capsules par jour.', err_days: 'Indiquer les jours par exécution.', err_grams: 'Indiquer les grammes par exécution.', err_fills: 'Le nombre d’exécutions doit être entre 1 et 12.',
+    s4: 'Pharmacie', postal: 'Code postal', postal_ph: 'ex. H2T ou H2T 1S6', postal_hint: 'Seuls les trois premiers caractères (RTA) sont utilisés et journalisés.',
+    radius: 'Rayon', f_partner: 'Partenaire (montant exact)', f_fr: 'Service en français', f_delivery: 'Livraison à domicile', search: 'Rechercher',
+    invalid_postal: 'Ce n’est pas un code postal canadien. Entrer une RTA (A1A) ou un code complet (A1A 1A1).',
+    unknown_fsa: 'La RTA {f} n’est pas dans la table de démo. Toutes les pharmacies titulaires d’un permis en {j} sont listées, sans distance.',
+    mismatch: 'Ce code postal est en {pj}; le dossier de couverture indique {j}. Confirmer le lieu de résidence avant d’acheminer.',
+    hidden: '{n} pharmacie à proximité masquée : sans permis en {j}.', hidden_n: '{n} pharmacies à proximité masquées : sans permis en {j}.',
+    none_found: 'Aucune pharmacie autorisée ne correspond. Élargir le rayon ou retirer un filtre.',
+    ph_partner: 'Partenaire', ph_nonpartner: 'Non partenaire', ph_fr: 'Français', ph_delivery: 'Livraison (inactive dans cette phase)',
+    select: 'Choisir', selected: 'Choisie', km: '{d} km', nonpartner_note: 'Pharmacie non partenaire : montant exact confirmé au comptoir.',
+    ph_disclosure: 'Triées par distance seulement. Les pharmacies partenaires ont une entente de traitement des données; aucuns frais ne dépendent du produit servi. Répertoire de démo.',
+    s5: 'Vérifier', check_btn: 'Vérifier la couverture', need_consentA: 'Activer le consentement (a) pour utiliser la couverture au dossier.',
+    empty_title: 'Aucune vérification', empty_body: 'Choisir un patient, consigner le consentement, saisir l’ordonnance, puis vérifier. L’estimation est immédiate; une pharmacie partenaire renvoie le montant exact.',
+    rail1: 'Estimation prête', rail2: 'Vérification en pharmacie', rail3: 'Montant exact reçu',
+    skip_consent: 'non lancée : pas de consentement pharmacie', skip_none: 'non lancée : aucune pharmacie choisie', skip_partner: 'non lancée : pharmacie non partenaire', skip_bill: 'non lancée : non-facturation non confirmée', skip_err: 'non lancée : ordonnance bloquée',
+    stale: 'L’ordonnance a changé. Ce résultat n’est plus à jour.', stale_btn: 'Vérifier de nouveau',
+    rc_title: 'Reçu d’adjudication', rc_claim: 'Date de la demande {d}', rc_rules: '{v}', rc_pharm: 'Pharmacie : {p}', rc_nopharm: 'Aucune pharmacie choisie',
+    pays: 'Le patient paie', per_fill: 'par exécution', lab_exact_v: 'Exact, vérifié par la pharmacie', lab_exact: 'Exact, selon la demande test de la pharmacie', lab_est: 'Estimation, non vérifiée',
+    range_note: 'Fourchette, car des montants cumulatifs manquent : {f}.', nv_slab: 'Non vérifié', upto: 'Jusqu’à {x} par exécution si le régime public ne paie rien.',
+    after_sa: 'après approbation de l’autorisation spéciale', cond_tu: 'si couvert : type de couverture non vérifié', cond_lu: 'avec le code UL {c} sur l’ordonnance',
+    sst_covered: 'Couvert', sst_sa: 'Couvert après approbation de l’AS', sst_notcov: 'Non couvert', sst_unknown: 'Couverture non vérifiée', sst_cash: 'Aucune couverture : plein prix', sst_disc: 'Abandonné', sst_blocked: 'Bloqué', sst_noprice: 'Aucun prix disponible', sst_partial: 'Partiellement couvert',
+    po: 'Ordre des payeurs', po_ab_after: '{priv} paie en premier. {pub} paie en dernier (règle albertaine depuis le 1er oct. 2026).',
+    po_ab_before: '{pub} paie en premier, puis {priv} (règle albertaine avant le 1er oct. 2026).',
+    po_single: '{p} est le seul payeur.', po_none: 'Aucun payeur au dossier : le patient paie le plein prix.',
+    po_default: '{list}. Ordre présumé : à vérifier auprès des régimes.', po_nihb: 'Les SSNA paient en dernier (payeur fédéral de dernier recours).', po_then: ', puis ',
+    course: 'Total du traitement', course_sub: '{n} exécutions · {d} jours chacune', c_patient: 'Patient', c_plans: 'Régimes', crosses_year: 'Le traitement chevauche le 1er janvier : les franchises et maximums annuels repartent à zéro.', crosses_ramq: 'Le traitement chevauche le 1er juillet : le maximum annuel RAMQ repart à zéro.',
+    bd: 'Détail, première exécution', bd_drug: 'Coût du médicament', bd_qty: '{q} × {u}', bd_markup: 'Marge de la pharmacie ({p} %)', bd_fee: 'Honoraires', bd_total: 'Total de la demande',
+    bd_elig: 'Montant admissible (prix interchangeable le plus bas)', bd_diff: 'Écart de prix générique ou PMB', bd_pays: '{p} paie', bd_pays_nv: '{p} : non vérifié, consulter la {f}',
+    bd_pays_notcov: '{p} : non couvert, paie 0 $', bd_pays_params: '{p} : paramètres non chargés', bd_patient: 'Le patient paie',
+    bd_share_copay: 'Quote-part de {pct} % jusqu’à {max} par ordonnance', bd_share_fixed: 'Quote-part jusqu’à {x} par ordonnance', bd_share_ded: 'Franchise {x} ({per}), puis coassurance de {c} %', bd_share_cap: 'Contribution maximale {list}', bd_share_zero: 'Aucune quote-part', bd_share_priv: 'Le régime paie {c} %', bd_share_free: 'Catégorie gratuite : {c}',
+    basis_listed: 'Prix de la liste', basis_reference: 'Coût de référence (PAD C.-B., mars 2026 : coût McKesson, sans marge ni honoraires)', basis_demo: 'Prix de démo : à vérifier',
+    subst_line: 'Calculé avec le produit interchangeable que la pharmacie peut servir : {n} à {u}. Cocher « Ne pas substituer » pour calculer {b}.',
+    unit_cap: 'capsule', unit_g: 'g',
+    ns: 'Prochaines étapes',
+    ns_sa: 'Soumettre une demande d’autorisation spéciale à {who}. Tant qu’elle n’est pas approuvée, la demande n’est pas payée.', ns_sa_ok: 'Autorisation spéciale marquée approuvée (démo).', ns_criteria: 'Critères : {c}',
+    ns_lu: 'Inscrire le code UL {c} sur l’ordonnance ({a}).',
+    ns_notcov: 'Non couvert par {p} : le patient paie au complet. Revoir une option couverte (décision du prescripteur).',
+    ns_lca: 'Le patient paie l’écart de prix ({d}). Envisager de permettre la substitution (décision du prescripteur).',
+    ns_subst: 'Substitution permise : la pharmacie peut servir {n}.',
+    ns_lastresort: 'Facturer d’abord le régime privé; le régime gouvernemental de l’Alberta paie en dernier.',
+    ns_unverified: 'Couverture non vérifiée pour {j}. Consulter la {f}, ou lancer la demande test en pharmacie : elle donne la réponse qui fait foi.',
+    ns_params: 'Les paramètres du régime {p} ne sont pas chargés. Lancer la demande test en pharmacie.',
+    ns_typeu: 'Confirmer le type de couverture sur l’ADBL. S’il s’agit d’une autorisation spéciale, soumettre la demande avant la première exécution.',
+    ns_nonsubst: 'Cette formulation ne peut pas être substituée par d’autres isotrétinoïnes. Information seulement.',
+    ns_excl_has_private: '{p} ne s’applique pas : le patient a un régime privé, qui paie.',
+    ns_excl_age: '{p} ne s’applique pas à {a} ans.', ns_excl_oop_jur: '{p} relève d’une autre province et n’est pas facturé ici (à vérifier).',
+    ns_nocoverage: 'Aucune couverture au dossier. Demander au patient sa couverture et l’ajouter au dossier.',
+    ns_moved: 'Arrivé récemment de {j} : la couverture peut être en transition entre provinces. Confirmer quel régime s’applique (à vérifier).',
+    ns_disc: 'Abandonné le {d} (Santé Canada). Revoir une autre option.', ns_noprice: 'Aucun prix disponible pour ce produit en {j}. Une demande test en pharmacie peut en fournir un.',
+    ns_isorules: 'Les règles de délivrance de l’isotrétinoïne s’appliquent : voir la liste de contrôle ci-dessous.', ns_add_cov: 'La pharmacie a trouvé une couverture absente du dossier de la clinique. L’ajouter au dossier.',
+    ns_shortage: 'Des ruptures d’approvisionnement récurrentes sont signalées. Confirmer le stock avec la pharmacie.', ns_recon: 'Le pharmacien reconstitue ce produit au moment de la délivrance.',
+    ns_box: 'Vendu en boîtes de 30 capsules : la pharmacie peut arrondir la quantité.', ns_bid: 'Appliqué deux fois par jour : une exécution peut exiger plus de grammes qu’un produit uniquotidien.',
+    ns_nosub_exc: 'Certains régimes paient la marque lorsque « Ne pas substituer » est médicalement justifié (p. ex. réaction documentée). Non modélisé : à vérifier auprès du régime.',
+    ns_none: 'Aucun obstacle relevé.',
+    chk: 'Liste de contrôle, délivrance d’isotrétinoïne', chk_note: 'Selon les monographies canadiennes; confirmer le libellé actuel. Il s’agit d’une liste de délivrance, pas d’une autorisation préalable.',
+    chk_1: 'Consentement éclairé écrit signé', chk_2: 'Deux tests de grossesse négatifs avant le début', chk_3: 'Test de grossesse mensuel pendant le traitement, et un après l’arrêt', chk_4: 'Deux méthodes de contraception',
+    chk_5: 'Chaque ordonnance couvre au plus 30 jours de traitement', chk_6: 'Servir dans les 7 jours suivant l’ordonnance', chk_na: 'Les éléments 2 à 5 s’appliquent aux patientes pouvant devenir enceintes.',
+    cmp: 'Comparer les options', cmp_mol: 'Même molécule', cmp_all: 'Tous les produits de ce type de traitement',
+    cmp_prod: 'Produit', cmp_cov: 'Couverture', cmp_fill: 'Par exécution', cmp_course: 'Total du traitement', cmp_lowest: 'Option couverte la moins coûteuse', cmp_disc: 'Abandonné : non classé',
+    cmp_nv: 'Non vérifié', cmp_noprice: 'Aucun prix', cmp_near: 'teneur la plus proche {s} mg (pas d’équivalence mg pour mg)', cmp_this: 'cette ordonnance', cmp_priv: 'régime privé',
+    cmp_note: 'Même méthode pour chaque produit, chacun calculé tel que nommé (sans substitution). Trié par total du traitement pour le patient, puis par nom. Jamais selon une relation commerciale. Le choix revient au prescripteur.',
+    how: 'Méthode de calcul', json: 'Sortie API (JSON)', copy: 'Copier', copied: 'Copié', copy_fail: 'Sélectionner le texte et le copier.',
+    as_claim: 'Date de la demande {d} (aujourd’hui). Une exécution tous les {n} jours : {list}.', as_settings: 'La marge de {p} % et les honoraires de {f} sont des paramètres de démo (à vérifier).',
+    as_basis: 'Base de prix : {b} ({u} par {unit}).', as_public: 'Un régime public paie son propre prix de liste; s’il existe un prix interchangeable plus bas, il paie jusqu’à ce prix seulement.',
+    as_cob: 'Coordination : un régime gouvernemental qui paie en dernier couvre le solde jusqu’à ce qu’il aurait payé en premier, jamais l’écart de prix de la marque. Hypothèse du moteur : à vérifier auprès du régime.',
+    as_ytd: 'Montants cumulatifs : {list}.', as_ytd_none: 'aucun requis', as_ytd_missing: 'manquants, affichés en fourchette (bas : franchises atteintes et maximums atteints; haut : rien de payé)',
+    as_noguess: 'Lorsqu’un statut n’est pas vérifié, aucun montant du régime public n’est calculé.',
+    how_status: 'Sources des statuts', how_prog: 'Paramètres des régimes',
+    disclaimer: 'Estimation fondée sur les règles des régimes au {d} ({v}); la couverture finale est établie à la délivrance. Aucun avis clinique : Rx Assist ne recommande jamais de produit.',
+    neutral: 'Neutralité : la même méthode pour chaque produit; le produit par défaut est le premier en ordre alphabétique; aucun classement selon une relation commerciale. Les pharmacies partenaires ont une entente de traitement des données et aucuns frais ne dépendent du produit servi.',
+    privacy: 'Confidentialité : {l}. Les données de santé et de régime servent uniquement à cette vérification.',
+    b_paid: 'Demande test {r} : payée.', b_cash: 'Demande test {r} : aucun régime à facturer, prix comptant.', b_rej: 'Demande test {r} : refusée, code {c}.', b_rej_known: '{m}. Étape suivante : {a}.',
+    b_unknown: 'Le code {c} n’est pas dans la table. Communiquer avec la pharmacie.', b_unavail: 'Demande test {r} : le commutateur simulé n’a pas de réponse pour ce produit. En production, le commutateur répond.',
+    b_after: 'Montant calculé par la pharmacie après approbation : {x} par exécution.', approve_btn: 'Marquer approuvée et relancer (démo)',
+    rec_agreed: 'Vérifié par la pharmacie : conforme à l’estimation.', rec_agreed_range: 'Vérifié par la pharmacie : dans la fourchette estimée.',
+    rec_dis: 'Le résultat de la pharmacie diffère de l’estimation ({d}). Le résultat en direct fait foi; l’écart est signalé à la clinique et journalisé avec les deux valeurs.',
+    rec_b_answers: 'La pharmacie a répondu pour une cellule « non vérifiée ». Il s’agit d’une réponse simulée, pas d’une vérification des données de couverture.',
+    rec_b_only: 'Résultat en direct seulement : ajouter au dossier la couverture trouvée par la pharmacie.', rec_single: 'Estimation, non vérifiée.',
+    sim: 'Réponse de pharmacie simulée (démo).',
+    st_regular: 'Garantie régulière', st_general: 'Garantie générale', st_listed: 'Inscrit', st_listed_tu: 'Inscrit, type de couverture non vérifié', st_sa: 'Autorisation spéciale',
+    st_lu: 'Usage limité', st_not_benefit: 'Non couvert', st_ofi: 'Interchangeable hors formulaire (non couvert)', st_not_listed: 'Non inscrit', st_not_verified: 'Non vérifié', st_open: 'Garantie ouverte (simulée)', st_excluded: 'Exclu par le régime',
+    v_verified: 'Vérifié', v_partial: 'À vérifier', v_demo: 'Démo : à vérifier', v_not_verified: 'Non vérifié', v_reference: 'Référence', v_sim: 'Simulé',
+    v_src: 'Source : {s} ({d})',
+    con: 'Console pharmacie', con_bill: 'Non-facturation des demandes test', con_bill_lab: 'Confirmation du fournisseur du commutateur au dossier (activée pour la démo)',
+    con_bill_desc: 'En production, cette option reste désactivée jusqu’à ce que le fournisseur du commutateur confirme par écrit que les demandes test ne sont pas facturables, ne laissent aucun historique et qu’un refus n’apparaît pas au dossier du patient.',
+    con_set: 'Paramètres de prix (démo, à vérifier)', con_markup: 'Marge %', con_fee: 'Honoraires ($)',
+    con_q: 'File des demandes test', con_q_empty: 'Aucune demande test pour l’instant.', q_ref: 'Réf.', q_time: 'Heure', q_pt: 'Patient', q_prod: 'Produit', q_ph: 'Pharmacie', q_res: 'Résultat', q_share: 'Part du patient',
+    con_codes: 'Codes de refus (table de démo)', con_codes_note: 'Codes de démo : à remplacer par la table du fournisseur du commutateur. Les codes inconnus sont affichés tels quels avec « communiquer avec la pharmacie ».', code: 'Code', meaning: 'Signification', action: 'Action',
+    con_dir: 'Répertoire des pharmacies (démo)', d_name: 'Nom', d_area: 'Secteur', d_jur: 'Permis en', yes: 'Oui', no: 'Non',
+    con_mx: 'Données de couverture', con_mx_note: 'Statut produit × territoire avec vérification. Pour voir ce qui est vérifié avant une démo.',
+    mx_count: '{v} vérifiés · {p} à revérifier · {d} démo · {n} non vérifiés',
+    aud: 'Journal d’audit', aud_empty: 'Rien de journalisé pour l’instant.', a_when: 'Quand', a_who: 'Qui', a_what: 'Quoi', a_path: 'Voie', a_res: 'Résultat', a_ver: 'Version', a_user: 'utilisateur-clinique (démo)', a_pharm: 'pharmacie (simulée)',
+    aud_note: 'Les recherches de pharmacie sont journalisées avec la RTA seulement. Les entrées sont conservées après un retrait de consentement et ne contiennent aucun numéro de régime.',
+    a_cons_on: 'Consentement ({k}) donné', a_cons_off: 'Consentement ({k}) désactivé', a_withdraw: 'Consentement retiré; données de démo supprimées ({n} éléments)', a_lookup: 'Vérification de couverture : {p}, {x}',
+    a_search: 'Recherche de pharmacie, RTA {f}, {r} km', a_select: 'Pharmacie choisie : {n}', a_claim: 'Demande test soumise {r}', a_result: 'Résultat d’adjudication {r}', a_dis: 'Écart signalé : estimation {a}, pharmacie {b}',
+    a_sa: 'Autorisation spéciale marquée approuvée (démo) : {p}', a_bill: 'Confirmation de non-facturation {v}', a_set: 'Paramètres de prix modifiés : marge {m} %, honoraires {f}', on: 'activée', off: 'désactivée', blocked: 'bloqué', estimate: 'estimation'
+  }
+};
+/* =====================================================================
+   ENGINE — deterministic rules. Every dollar figure comes from here.
+   ===================================================================== */
+Object.keys(DATA.programs).forEach(k => { DATA.programs[k].id = k; });
+const COVERED = { regular: 1, general: 1, listed: 1, listed_tu: 1, sa: 1, lu: 1, open: 1 };
+const NOTCOV = { not_benefit: 1, ofi: 1, not_listed: 1 };
+
+function r2(x) { return Math.round(x * 100 + (x >= 0 ? 1e-7 : -1e-7)) / 100; }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function addDays(iso, n) { const a = iso.split('-').map(Number); const d = new Date(a[0], a[1] - 1, a[2] + n); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function periodKey(per, iso) {
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7);
+  if (per === 'month') return y + '-' + p2(m);
+  if (per === 'ramqyear') return 'R' + (m >= 7 ? y : y - 1);
+  if (per === 'odbyear') return 'O' + (m >= 8 ? y : y - 1);
+  return 'Y' + y;
+}
+function prodById(id) { return DATA.products.find(p => p.id === id); }
+function progOf(plan) { return plan && plan.prog ? DATA.programs[plan.prog] : null; }
+function patientById(id) { return DATA.patients.find(p => p.id === id); }
+function productsFor(jur) { return DATA.products.filter(p => !p.onlyJur || p.onlyJur.indexOf(jur) >= 0); }
+
+function cellOf(prodId, jur, override) {
+  if (override && override[jur] && override[jur][prodId]) return { st: override[jur][prodId], v: 'sim', src: 'sim' };
+  const c = (DATA.cells[jur] || {})[prodId];
+  return c || { st: 'not_verified', v: 'not_verified', src: null };
+}
+function statusClass(st) { return COVERED[st] ? 'covered' : NOTCOV[st] ? 'notcov' : 'unknown'; }
+
+/* Price basis, in order of preference: listed price, reference cost, flagged demo price */
+function priceFor(prod, strength, jur) {
+  const c = (DATA.cells[jur] || {})[prod.id];
+  if (c && c.price != null) {
+    const u = typeof c.price === 'object' ? c.price[strength] : c.price;
+    if (u != null) {
+      const ps = c.priceSrc ? (typeof c.priceSrc === 'object' ? c.priceSrc[strength] : c.priceSrc) : c.src;
+      const pv = c.priceV ? (typeof c.priceV === 'object' ? c.priceV[strength] : c.priceV) : c.v;
+      return { unit: u, basis: 'listed', src: ps, v: pv || 'verified' };
+    }
+  }
+  if (prod.type === 'top' && prod.ref) return { unit: prod.ref / 30, basis: 'reference', src: 'bc_pad', v: 'reference' };
+  if (prod.demo && prod.demo[strength] != null) return { unit: prod.demo[strength], basis: 'demo', src: 'demo', v: 'demo' };
+  return null;
+}
+
+/* Lowest price in the same interchangeable grouping, same strength, same jurisdiction */
+function lcaFor(prod, strength, jur) {
+  const c = (DATA.cells[jur] || {})[prod.id];
+  if (!c || !c.interch || !prod.group) return null;
+  let best = null;
+  if (c.planPays != null) best = { unit: c.planPays, prodId: null, v: c.v };
+  DATA.products.forEach(o => {
+    if (o.group !== prod.group) return;
+    const oc = (DATA.cells[jur] || {})[o.id];
+    if (!oc || !oc.interch || oc.price == null) return;
+    const u = typeof oc.price === 'object' ? oc.price[strength] : oc.price;
+    if (u == null) return;
+    if (!best || u < best.unit - 1e-9 || (best.prodId === null && Math.abs(u - best.unit) < 1e-9)) best = { unit: u, prodId: o.id, v: oc.v };
+  });
+  return best;
+}
+
+/* Who pays first. Returns ordered plans plus the rule applied. */
+function payerOrder(plans, pt, jur, date) {
+  const excluded = [];
+  const privs = plans.filter(p => p.type === 'private');
+  let pubs = plans.filter(p => p.type === 'public');
+  const feds = plans.filter(p => p.type === 'federal');
+  pubs = pubs.filter(p => {
+    const g = progOf(p);
+    if (!g) return false;
+    if (g.jur !== jur) { excluded.push({ plan: p, reason: 'oop_jur' }); return false; }
+    if (g.elig.minAge != null && pt.age < g.elig.minAge) { excluded.push({ plan: p, reason: 'age' }); return false; }
+    if (g.elig.maxAge != null && pt.age > g.elig.maxAge) { excluded.push({ plan: p, reason: 'age' }); return false; }
+    if (g.elig.noPrivate && privs.length) { excluded.push({ plan: p, reason: 'has_private' }); return false; }
+    return true;
+  });
+  let order, rule, v, src;
+  const rid = (DATA.jurisdictions[jur] || {}).payerRule || 'default';
+  if (rid === 'ab_bill11') {
+    if (date >= '2026-10-01') { order = privs.concat(pubs); rule = 'ab_after'; v = 'verified'; src = 'ab_bill11'; }
+    else { order = pubs.concat(privs); rule = 'ab_before'; v = 'verified'; src = 'ab_bill11'; }
+  } else if (rid === 'qc') { order = privs.concat(pubs); rule = 'qc'; v = 'demo'; src = 'demo'; }
+  else { order = pubs.concat(privs); rule = 'default'; v = 'demo'; src = 'demo'; }
+  if (feds.length) { order = order.concat(feds); }
+  if (!privs.length && pubs.length + feds.length <= 1) rule = order.length ? 'single' : 'none';
+  return { order, excluded, rule, v, src, nihbLast: feds.length > 0 && order.length > 1 };
+}
+
+/* Patient share under a public program, for an eligible amount E */
+function progShare(g, plan, E, st, date) {
+  if (g.share === 'zero' || (g.free && plan && g.free.indexOf(plan.category) >= 0)) return { pt: 0, up: {} };
+  if (g.share == null) return null;
+  const s = g.share, up = {};
+  let pt = 0, rem = E;
+  if (s.ded) {
+    const k = g.id + ':ded:' + periodKey(s.ded.per, date);
+    const left = Math.max(0, s.ded.amt - (st[k] || 0));
+    const d = Math.min(rem, left); pt += d; rem -= d; up[k] = d;
+  }
+  if (s.copayPct != null) {
+    let mx = Infinity;
+    if (s.copayMaxByDate) { const row = s.copayMaxByDate.find(r => date >= r[0]); if (row) mx = row[1]; }
+    pt += Math.min(rem * s.copayPct, mx);
+  } else if (s.copayFixed != null) pt += Math.min(rem, s.copayFixed);
+  else if (s.coins != null) pt += rem * s.coins;
+  pt = r2(pt);
+  (s.oop || []).forEach(o => {
+    const k = g.id + ':oop:' + periodKey(o.per, date);
+    pt = Math.min(pt, r2(Math.max(0, o.amt - (st[k] || 0))));
+  });
+  (s.oop || []).forEach(o => { const k = g.id + ':oop:' + periodKey(o.per, date); up[k] = pt; });
+  return { pt: r2(pt), up };
+}
+
+/* Private plan: deductible, co-insurance, annual maximum; Quebec contribution cap */
+function privShare(plan, E, st, date, jur) {
+  const up = {};
+  let pt = 0, rem = E;
+  if (plan.ded) {
+    const k = plan.id + ':ded:' + periodKey('year', date);
+    const left = Math.max(0, plan.ded - (st[k] || 0));
+    const d = Math.min(rem, left); pt += d; rem -= d; up[k] = d;
+  }
+  let pays = r2(rem * plan.coins);
+  if (plan.annualMax) {
+    const k = plan.id + ':max:' + periodKey('year', date);
+    pays = Math.min(pays, r2(Math.max(0, plan.annualMax - (st[k] || 0))));
+    up[k] = pays;
+  }
+  pt = r2(E - pays);
+  if (jur === 'QC') {
+    const k = plan.id + ':qcoop:' + periodKey('ramqyear', date);
+    const cap = r2(Math.max(0, 1263 - (st[k] || 0)));
+    if (pt > cap) { pt = cap; pays = r2(E - pt); }
+    up[k] = pt;
+  }
+  return { pays: r2(pays), pt: r2(pt), up };
+}
+function commit(st, up) { Object.keys(up).forEach(k => { st[k] = r2((st[k] || 0) + up[k]); }); }
+
+/* One fill. ctx: {pt, plans, jur, prod, strength, qty, noSub, approved, override, mode} */
+function calcFill(ctx, st, date) {
+  const prod = ctx.prod, jur = ctx.jur;
+  const price = priceFor(prod, ctx.strength, jur);
+  if (!price) return { noPrice: true };
+  const S = DATA.settings;
+  const lca = lcaFor(prod, ctx.strength, jur);
+  const subst = !ctx.noSub && !prod.nonSubst && lca && lca.unit < price.unit - 1e-9;
+  const dispUnit = subst ? lca.unit : price.unit;
+  const drug = r2(dispUnit * ctx.qty), markup = r2(drug * S.markupPct), fee = S.dispensingFee;
+  const total = r2(drug + markup + fee);
+  const eu = lca && lca.unit < dispUnit - 1e-9 ? lca.unit : dispUnit;
+  const eDrug = r2(eu * ctx.qty);
+  const eligTotal = r2(eDrug + r2(eDrug * S.markupPct) + fee);
+  const brandDiff = r2(total - eligTotal);
+  const po = payerOrder(ctx.plans, ctx.pt, jur, date);
+  let remaining = total, unknown = false, paidAny = false;
+  const payers = [];
+  const flags = {};
+  po.order.forEach((p, i) => {
+    if (p.type === 'private') {
+      const ex = p.excludes && p.excludes.indexOf(prod.id) >= 0;
+      if (ex) { payers.push({ plan: p, pays: 0, st: 'excluded' }); return; }
+      let E = Math.min(remaining, total);
+      let gdiff = 0;
+      if (p.mandGeneric && brandDiff > 0) { gdiff = brandDiff; E = Math.max(0, r2(E - brandDiff)); }
+      const s = privShare(p, E, st, date, jur);
+      const pays = r2(Math.min(s.pays, remaining));
+      commit(st, s.up);
+      remaining = r2(remaining - pays); if (pays > 0) paidAny = true;
+      payers.push({ plan: p, pays, coins: p.coins, gdiff, role: i === 0 ? 'primary' : 'secondary' });
+      return;
+    }
+    const g = progOf(p);
+    const cj = g.kind === 'federal' ? 'NIHB' : jur;
+    const cell = cellOf(prod.id, cj, ctx.override);
+    const cls = statusClass(cell.st);
+    if (cls === 'unknown') { unknown = true; flags.unknown = cj; payers.push({ plan: p, pays: null, st: 'unknown', cell }); return; }
+    if (cls === 'notcov') { payers.push({ plan: p, pays: 0, st: 'notcov', cell }); return; }
+    const sh = progShare(g, p, eligTotal, st, date);
+    if (!sh) { unknown = true; flags.params = g.id; payers.push({ plan: p, pays: null, st: 'params', cell }); return; }
+    if (cell.st === 'sa' && !(ctx.approved || {})[prod.id]) flags.saPending = true;
+    if (cell.st === 'listed_tu') flags.typeUnverified = true;
+    if (cell.st === 'lu') flags.lu = cell.lu;
+    const L = r2(eligTotal - sh.pt);
+    let pays = remaining >= total - 1e-9 ? L : Math.min(Math.max(0, r2(remaining - brandDiff)), L);
+    pays = r2(Math.min(pays, remaining));
+    commit(st, sh.up);
+    remaining = r2(remaining - pays); if (pays > 0) paidAny = true;
+    payers.push({ plan: p, pays, share: sh.pt, cell, role: i === 0 ? 'primary' : (i === po.order.length - 1 ? 'last' : 'secondary') });
+  });
+  return {
+    price, lca, subst, dispUnit, drug, markup, fee, total, eligTotal, brandDiff, po, payers,
+    unknown, flags, paidAny,
+    patient: unknown ? null : r2(remaining),
+    upper: r2(remaining)
+  };
+}
+
+/* Year-to-date fields the patient's plans need */
+function ytdFields(plans) {
+  const out = [];
+  plans.forEach(p => {
+    if (p.type === 'private') {
+      if (p.ded) out.push({ key: p.id + ':ded', kind: 'pded', amt: p.ded, per: 'year', plan: p });
+      if (p.annualMax) out.push({ key: p.id + ':max', kind: 'pmax', amt: p.annualMax, per: 'year', plan: p });
+      return;
+    }
+    const g = progOf(p);
+    if (!g || !g.share || g.share === 'zero') return;
+    if (g.free && g.free.indexOf(p.category) >= 0) return;
+    if (g.share.ded) out.push({ key: g.id + ':ded', kind: 'ded', amt: g.share.ded.amt, per: g.share.ded.per, plan: p });
+    (g.share.oop || []).forEach(o => out.push({ key: g.id + ':oop:' + o.per, kind: 'oop', amt: o.amt, per: o.per, plan: p }));
+  });
+  return out;
+}
+/* Build the starting state for a bound: exact | low | high */
+function initState(fields, values, bound, date) {
+  const st = {}, missing = [];
+  fields.forEach(f => {
+    const raw = values ? values[f.key] : undefined;
+    const has = raw !== undefined && raw !== null && raw !== '' && !isNaN(+raw);
+    let v;
+    if (has) v = Math.max(0, +raw);
+    else {
+      if (bound !== 'exact') missing.push(f.key);
+      if (bound === 'exact') v = 0;
+      else if (f.kind === 'pmax') v = bound === 'low' ? 0 : f.amt;
+      else v = bound === 'low' ? f.amt : 0;
+    }
+    const base = f.key.split(':');
+    let sk;
+    if (f.kind === 'ded') sk = base[0] + ':ded:' + periodKey(f.per, date);
+    else if (f.kind === 'oop') sk = base[0] + ':oop:' + periodKey(f.per, date);
+    else if (f.kind === 'pded') sk = base[0] + ':ded:' + periodKey('year', date);
+    else sk = base[0] + ':max:' + periodKey('year', date);
+    st[sk] = v;
+  });
+  return { st, missing };
+}
+
+/* Quantity per fill */
+function qtyOf(prod, rx) { return prod.type === 'iso' ? Math.round((+rx.cpd || 0) * (+rx.days || 0)) : +rx.grams || 0; }
+
+/* Course projection: fills in sequence, carrying deductibles, maximums and caps */
+function runCourse(ctx, rx, fields, values, bound, date) {
+  const init = initState(fields, values, bound, date);
+  const st = init.st;
+  const fills = [];
+  let pt = 0, up = 0, unknown = false, plan = 0;
+  const n = Math.max(1, Math.min(12, Math.round(+rx.fills || 1)));
+  const days = Math.max(1, Math.round(+rx.days || 1));
+  for (let k = 0; k < n; k++) {
+    const d = addDays(date, k * days);
+    const f = calcFill(ctx, st, d);
+    if (f.noPrice) return { noPrice: true };
+    f.date = d;
+    fills.push(f);
+    if (f.unknown) unknown = true; else pt = r2(pt + f.patient);
+    up = r2(up + f.upper);
+    f.payers.forEach(p => { if (p.pays) plan = r2(plan + p.pays); });
+  }
+  return { fills, patient: unknown ? null : pt, upper: up, plan, unknown, missing: init.missing,
+    crossesYear: fills.length > 1 && fills[0].date.slice(0, 4) !== fills[fills.length - 1].date.slice(0, 4),
+    crossesRamq: fills.length > 1 && periodKey('ramqyear', fills[0].date) !== periodKey('ramqyear', fills[fills.length - 1].date) };
+}
+
+/* Path A: the clinic-file estimate */
+function pathA(input) {
+  const pt = input.pt, rx = input.rx, prod = prodById(rx.prod), jur = pt.jur, date = input.date || todayISO();
+  const strength = prod.type === 'iso' ? +rx.strength : null;
+  const res = { pt, prod, strength, rx, jur, date, errors: [], mode: 'A' };
+  if (prod.type === 'iso') {
+    if (!(+rx.cpd > 0)) res.errors.push('cpd');
+    if (!(+rx.days > 0)) res.errors.push('days');
+    if (input.cbp && +rx.days > 30) res.errors.push('iso30');
+  } else {
+    if (!(+rx.grams > 0)) res.errors.push('grams');
+    if (!(+rx.days > 0)) res.errors.push('days');
+  }
+  if (!(+rx.fills >= 1 && +rx.fills <= 12)) res.errors.push('fills');
+  if (res.errors.length) return res;
+  res.qty = qtyOf(prod, rx);
+  if (prod.discontinued) { res.discontinued = true; return res; }
+  const ctx = { pt, plans: input.plans, jur, prod, strength, qty: res.qty, noSub: !!rx.noSub, approved: input.approved || {}, override: input.override };
+  const fields = ytdFields(input.plans);
+  res.fields = fields;
+  if (input.exact) {
+    const c = runCourse(ctx, rx, fields, input.ytd, 'exact', date);
+    if (c.noPrice) { res.noPrice = true; return res; }
+    res.low = res.high = c; res.exact = true;
+  } else {
+    const lo = runCourse(ctx, rx, fields, input.ytd, 'low', date);
+    if (lo.noPrice) { res.noPrice = true; return res; }
+    const hi = runCourse(ctx, rx, fields, input.ytd, 'high', date);
+    res.low = lo; res.high = hi;
+    res.missing = hi.missing;
+  }
+  const f = res.high.fills[0];
+  res.fill = f;
+  res.perFill = { low: res.low.fills[0].patient, high: f.patient, upper: f.upper };
+  res.course = { low: res.low.patient, high: res.high.patient, upper: res.high.upper, plan: res.high.plan };
+  res.unknown = f.unknown;
+  res.isRange = !res.unknown && res.perFill.low !== res.perFill.high;
+  res.courseRange = !res.unknown && res.course.low !== res.course.high;
+  res.barriers = barriersOf(res, input);
+  return res;
+}
+
+function barriersOf(res, input) {
+  const b = [], f = res.fill, prod = res.prod, pt = res.pt;
+  f.payers.forEach(p => {
+    if (p.st === 'unknown') b.push({ id: 'unverified', jur: p.cell && p.plan.type === 'federal' ? 'NIHB' : res.jur, plan: p.plan });
+    else if (p.st === 'params') b.push({ id: 'params', plan: p.plan });
+    else if (p.st === 'notcov') b.push({ id: 'notcov', st: p.cell.st, plan: p.plan });
+    else if (p.cell && p.cell.st === 'sa') b.push({ id: 'sa', pending: !(input.approved || {})[prod.id], plan: p.plan });
+    else if (p.cell && p.cell.st === 'lu') b.push({ id: 'lu', code: p.cell.lu, cell: p.cell, plan: p.plan });
+    else if (p.cell && p.cell.st === 'listed_tu') b.push({ id: 'typeu', plan: p.plan });
+  });
+  if (f.brandDiff > 0 && f.paidAny) b.push({ id: 'lca', diff: f.brandDiff, lca: f.lca });
+  if (f.subst) b.push({ id: 'subst', lca: f.lca });
+  if (f.po.rule === 'ab_after' && f.po.order.some(p => p.type === 'private') && f.po.order.some(p => p.type === 'public')) b.push({ id: 'lastresort' });
+  f.po.excluded.forEach(x => b.push({ id: 'excluded', plan: x.plan, reason: x.reason }));
+  if (prod.nonSubst) b.push({ id: 'nonsubst' });
+  if (prod.type === 'iso') b.push({ id: 'isorules' });
+  if (!input.plans.length) b.push({ id: 'nocoverage' });
+  if (pt.movedFrom) b.push({ id: 'moved', from: pt.movedFrom });
+  return b;
+}
+
+/* Path B: simulated partner-pharmacy test claim (authoritative in production) */
+function pathB(input) {
+  const pt = input.pt, tr = pt.truth || {};
+  const plans = tr.plans || input.plans;
+  const approved = Object.assign({}, tr.sa || {}, input.approved || {});
+  const ref = 'TC-' + (input.seq || 1).toString().padStart(5, '0');
+  if (tr.reject) return { status: 'rejected', code: tr.reject, ref, known: !!DATA.rejectCodes[tr.reject] };
+  const a = pathA({ pt, rx: input.rx, plans, cbp: input.cbp, date: input.date, ytd: tr.ytd || {}, approved, override: tr.cells, exact: true });
+  if (a.errors.length) return { status: 'rejected', code: 'D-DAY', ref, known: true };
+  if (a.discontinued || a.noPrice) return { status: 'unavailable', reason: a.discontinued ? 'disc' : 'noprice', ref };
+  if (a.unknown) return { status: 'unavailable', reason: 'nosim', ref };
+  const f = a.fill;
+  const sa = f.payers.find(p => p.cell && p.cell.st === 'sa' && !approved[a.prod.id]);
+  if (sa) return { status: 'rejected', code: 'D-SA1', ref, known: true, after: a, plansFound: tr.plans ? plans : null };
+  const nb = f.payers.length && f.payers.every(p => !p.pays) && f.payers.some(p => p.st === 'notcov');
+  if (nb) return { status: 'rejected', code: 'D-NB1', ref, known: true, cash: f.total, res: a };
+  return { status: plans.length ? 'paid' : 'cash', ref, res: a, plansFound: tr.plans ? plans : null };
+}
+
+/* Reconciliation of Path A and Path B */
+function reconcile(a, b) {
+  if (!b) return { status: 'single_path', which: 'A' };
+  if (b.status !== 'paid' && b.status !== 'cash') return { status: 'single_path', which: 'A', b: b.status };
+  const bv = b.res.perFill.high;
+  if (a.unknown) return { status: 'b_answers', live: bv };
+  if (!a.pt.plans.length && b.plansFound) return { status: 'b_only', live: bv };
+  const lo = Math.min(a.perFill.low, a.perFill.high), hi = Math.max(a.perFill.low, a.perFill.high);
+  const ok = a.isRange ? (bv >= lo - 0.01 && bv <= hi + 0.01) : Math.abs(bv - a.perFill.high) <= 0.01;
+  return { status: ok ? 'agreed' : 'disagreed', live: bv, est: a.isRange ? [lo, hi] : a.perFill.high, difference: a.isRange ? null : r2(bv - a.perFill.high), plansFound: !!b.plansFound };
+}
+
+/* Comparison rows: same methodology for every product */
+function compareRows(input, mode) {
+  const base = prodById(input.rx.prod);
+  const pool = productsFor(input.pt.jur).filter(p => p.type === base.type && (mode === 'all' || p.mol === base.mol));
+  const rows = pool.map(p => {
+    const rx = Object.assign({}, input.rx, { prod: p.id, noSub: true });
+    let near = false;
+    if (p.type === 'iso') {
+      const want = +input.rx.strength;
+      let s = p.strengths.indexOf(want) >= 0 ? want : p.strengths.reduce((a, c) => Math.abs(c - want) < Math.abs(a - want) ? c : a, p.strengths[0]);
+      near = s !== want; rx.strength = s;
+    }
+    const r = pathA(Object.assign({}, input, { rx, cbp: false }));
+    const cell = cellOf(p.id, input.plans.some(x => x.type === 'federal') && !input.plans.some(x => x.type === 'public') ? 'NIHB' : input.pt.jur);
+    let covered = false;
+    if (r.fill && !r.unknown) covered = r.fill.payers.some(x => x.pays > 0);
+    return { prod: p, rx, near, r, cell, covered, disc: !!p.discontinued,
+      key: r.discontinued || r.noPrice || r.unknown || !r.course ? null : r.course.high };
+  });
+  const ranked = rows.filter(x => !x.disc && x.key != null).sort((a, b) => a.key - b.key || a.prod.name.localeCompare(b.prod.name));
+  const unv = rows.filter(x => !x.disc && x.key == null).sort((a, b) => a.prod.name.localeCompare(b.prod.name));
+  const disc = rows.filter(x => x.disc);
+  const cheapest = ranked.find(x => x.covered);
+  if (cheapest) cheapest.lowest = true;
+  return ranked.concat(unv, disc);
+}
+
+/* Pharmacy finder */
+function parsePostal(s) {
+  const t = String(s || '').toUpperCase().replace(/\s+/g, '');
+  if (!/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z](\d[ABCEGHJ-NPRSTV-Z]\d)?$/.test(t)) return null;
+  const fsa = t.slice(0, 3);
+  const jur = fsa[0] === 'X' ? (DATA.fsaX[fsa] || 'NT') : DATA.fsaLetter[fsa[0]];
+  return { fsa, jur, full: t.length === 6 };
+}
+function kmBetween(a, b) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLa = (b[0] - a[0]) * rad, dLo = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function findPharmacies(postal, radius, filters, jur) {
+  const pc = parsePostal(postal);
+  if (!pc) return { invalid: true };
+  const c = DATA.fsa[pc.fsa];
+  const ok = p => (!filters.partner || p.partner) && (!filters.fr || p.fr) && (!filters.delivery || p.delivery);
+  const out = { fsa: pc.fsa, postalJur: pc.jur, mismatch: pc.jur !== jur, known: !!c, list: [], hidden: 0 };
+  if (!c) {
+    out.list = DATA.pharmacies.filter(p => p.jur === jur && ok(p)).map(p => ({ ph: p, km: null }));
+    return out;
+  }
+  DATA.pharmacies.forEach(p => {
+    const km = kmBetween(c, p.ll);
+    if (km > radius || !ok(p)) return;
+    if (p.jur !== jur) { out.hidden++; return; }
+    out.list.push({ ph: p, km });
+  });
+  out.list.sort((a, b) => a.km - b.km);
+  return out;
+}
+/* =====================================================================
+   UI — renders from state; never computes a dollar figure itself.
+   ===================================================================== */
+const S = {
+  lang: 'en', view: 'check', pid: DATA.patients[0].id, rx: null, cbp: null,
+  consent: {}, ytd: {}, approved: {}, postal: '', radius: 25,
+  filters: { partner: false, fr: false, delivery: false },
+  search: null, pharmacy: null, result: null, stale: false, cmp: 'mol',
+  claims: [], audit: [], billable: true, seq: 0, token: 0, msg: null, withdrawn: false
+};
+const JURS = ['AB', 'BC', 'SK', 'MB', 'ON', 'QC', 'NB', 'NS', 'PE', 'NL', 'YT', 'NT', 'NU', 'NIHB'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+function t(k, v) {
+  let s = I18N[S.lang][k];
+  if (s == null) s = I18N.en[k];
+  if (s == null) s = k;
+  if (v) s = s.replace(/\{(\w+)\}/g, (m, n) => (v[n] != null ? v[n] : m));
+  return s;
+}
+function L(o) { return o ? (o[S.lang] || o.en || '') : ''; }
+function loc() { return S.lang === 'fr' ? 'fr-CA' : 'en-CA'; }
+function moneyTxt(x) { return x == null || isNaN(x) ? '—' : new Intl.NumberFormat(loc(), { style: 'currency', currency: 'CAD' }).format(x); }
+function money(x) { const m = esc(moneyTxt(x)); return x != null && PUBLIC_DEMO ? m + '<span class="dtag">' + esc(t('demo_tag')) + '</span>' : m; }
+function unitTxt(u) { return new Intl.NumberFormat(loc(), { style: 'currency', currency: 'CAD', minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(u); }
+function pct(p) { const n = Math.round(p * 1000) / 10; return S.lang === 'fr' ? String(n).replace('.', ',') : String(n); }
+function dateTxt(iso) { if (!iso) return ''; const a = iso.split('-').map(Number); if (a.length < 3) return iso; return new Date(a[0], a[1] - 1, a[2]).toLocaleDateString(loc(), { year: 'numeric', month: 'short', day: 'numeric' }); }
+function stamp() { const d = new Date(); return todayISO() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); }
+function pname(p) { return PUBLIC_DEMO ? L(p.neutral) : p.name; }
+function jname(j) { return L(DATA.jurisdictions[j]); }
+function planName(p) { if (!p) return ''; if (p.type === 'private') return L(p.carrier); const g = progOf(p); return g ? L(g) : ''; }
+function stLabel(st) { return t('st_' + st); }
+function srcLine(id) { const s = DATA.sources[id]; if (!s) return ''; return t('v_src', { s: L(s), d: s.date || '—' }); }
+function vmark(v, src) {
+  if (!v) return '';
+  const s = src && DATA.sources[src];
+  const body = (s ? esc(srcLine(src)) : '') + (s && s.url ? '<br><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url.replace(/^https?:\/\//, '').slice(0, 44)) + '</a>' : '');
+  const pop = body ? '<div class="vm-pop">' + body + '</div>' : '<div class="vm-pop">' + esc(t('v_' + v)) + '</div>';
+  if (v === 'verified') return '<details class="vm vm-ok"><summary title="' + esc(s ? srcLine(src) : t('v_verified')) + '">✓<span class="sr">' + esc(t('v_verified')) + '</span></summary>' + pop + '</details>';
+  if (v === 'reference') return '<details class="vm vm-ref"><summary>' + esc(t('v_reference')) + '</summary>' + pop + '</details>';
+  if (v === 'not_verified') return '<details class="vm vm-nv"><summary>' + esc(t('v_not_verified')) + '</summary>' + pop + '</details>';
+  return '<details class="vm vm-chk"><summary title="' + esc(s ? srcLine(src) : '') + '">' + esc(t('v_' + v) || t('v_partial')) + '</summary>' + pop + '</details>';
+}
+function fieldLabel(f) { return t('f_' + f.kind, { plan: planName(f.plan), per: t('per_' + f.per) }); }
+function missingLabels(a) { return (a.fields || []).filter(f => (a.missing || []).indexOf(f.key) >= 0).map(fieldLabel).join('; '); }
+function consentOf(pid) {
+  const k = pid || S.pid;
+  if (!S.consent[k]) S.consent[k] = { A: { on: false }, B: { on: false } };
+  return S.consent[k];
+}
+function log(key, vars, path, result, ver, who) {
+  S.audit.unshift({ t: stamp(), who: who || 'user', key, vars: vars || {}, path: path || '—', result: result || '', ver: ver || DATA.meta.rulesVersion });
+}
+
+/* ------------------------------ state ------------------------------ */
+function loadPatient(pid) {
+  const pt = patientById(pid);
+  S.pid = pid;
+  const rx = Object.assign({}, pt.rx);
+  const prod = prodById(rx.prod);
+  if (prod.type === 'iso' && !rx.strength) rx.strength = prod.strengths[0];
+  S.rx = rx; S.cbp = pt.cbp;
+  if (!S.ytd[pid]) S.ytd[pid] = {};
+  if (!S.approved[pid]) S.approved[pid] = {};
+  S.postal = pt.fsa; S.search = null; S.pharmacy = null; S.result = null; S.stale = false; S.msg = null; S.withdrawn = false;
+}
+function markStale() { if (S.result) { S.stale = true; const s = $('stale'); if (s) s.setAttribute('data-on', 'true'); } }
+function buildInput() {
+  const pt = patientById(S.pid);
+  return { pt, rx: Object.assign({}, S.rx), plans: pt.plans, cbp: !!S.cbp, date: todayISO(), ytd: Object.assign({}, S.ytd[S.pid] || {}), approved: Object.assign({}, S.approved[S.pid] || {}) };
+}
+function gateB(a) {
+  if (a.errors.length) return 'skip_err';
+  if (!consentOf().B.on) return 'skip_consent';
+  if (!S.pharmacy) return 'skip_none';
+  const ph = DATA.pharmacies.find(p => p.id === S.pharmacy);
+  if (!ph || !ph.partner) return 'skip_partner';
+  if (!S.billable) return 'skip_bill';
+  return null;
+}
+function estTxt(a) {
+  if (a.errors && a.errors.length) return t('blocked');
+  if (a.discontinued || a.noPrice) return '—';
+  if (a.unknown) return t('nv_slab');
+  return a.isRange ? moneyTxt(a.perFill.low) + '–' + moneyTxt(a.perFill.high) : moneyTxt(a.perFill.high);
+}
+function doCheck(sync) {
+  if (!consentOf().A.on) { S.msg = 'need_consentA'; render(); return; }
+  S.msg = null; S.withdrawn = false;
+  const input = buildInput();
+  const a = pathA(input);
+  const tok = ++S.token;
+  S.result = { a, input, b: null, rec: null, bState: 'idle', tok, at: stamp() };
+  S.stale = false;
+  log('a_lookup', { p: pname(a.prod), x: estTxt(a) }, 'A', a.errors.length ? 'blocked' : t('estimate'));
+  const g = gateB(a);
+  if (g) { S.result.bState = 'skip'; S.result.bSkip = g; S.result.rec = reconcile(a, null); render(); return; }
+  S.result.bState = 'run';
+  S.seq++;
+  const ref = 'TC-' + String(S.seq).padStart(5, '0');
+  log('a_claim', { r: ref }, 'B', 'submitted', DATA.meta.switchVersion);
+  render();
+  const fin = () => finishB(tok, input, a);
+  if (sync) fin(); else setTimeout(fin, 1100);
+}
+function finishB(tok, input, a) {
+  if (!S.result || S.result.tok !== tok) return;
+  const b = pathB(Object.assign({}, input, { seq: S.seq }));
+  const rec = reconcile(a, b);
+  const ph = DATA.pharmacies.find(p => p.id === S.pharmacy);
+  S.claims.unshift({ ref: b.ref, time: stamp(), pid: S.pid, prod: a.prod, strength: a.strength, ph: ph ? ph.name : '', status: b.status, code: b.code || '', share: b.res ? b.res.perFill.high : null });
+  log('a_result', { r: b.ref }, 'B', b.status + (b.code ? ' ' + b.code : '') + (b.res ? ' ' + moneyTxt(b.res.perFill.high) : ''), DATA.meta.switchVersion, 'pharm');
+  if (rec.status === 'disagreed') log('a_dis', { a: estTxt(a), b: moneyTxt(rec.live) }, 'A/B', 'flagged');
+  S.result.b = b; S.result.rec = rec; S.result.bState = 'done';
+  render();
+}
+function withdraw() {
+  let n = 0;
+  if (S.result) n++;
+  const y = S.ytd[S.pid] || {}; n += Object.keys(y).filter(k => y[k] !== '' && y[k] != null).length;
+  if (S.pharmacy) n++;
+  if (S.postal) n++;
+  const before = S.claims.length; S.claims = S.claims.filter(c => c.pid !== S.pid); n += before - S.claims.length;
+  S.consent[S.pid] = { A: { on: false }, B: { on: false } };
+  S.ytd[S.pid] = {}; S.approved[S.pid] = {};
+  S.result = null; S.stale = false; S.pharmacy = null; S.search = null; S.postal = '';
+  S.withdrawn = true;
+  log('a_withdraw', { n }, '—', 'deleted');
+  render();
+}
+function setConsent(k, on) {
+  const c = consentOf();
+  if (k === 'B' && on && !c.A.on) { render(); return; }
+  const meta = DATA.meta.consent[k];
+  c[k] = on ? { on: true, t: stamp(), v: meta.version, s: meta.scope } : { on: false };
+  log(on ? 'a_cons_on' : 'a_cons_off', { k: k.toLowerCase() }, '—', meta.version);
+  if (k === 'A' && !on && c.B.on) { c.B = { on: false }; log('a_cons_off', { k: 'b' }, '—', DATA.meta.consent.B.version); }
+  if (on) S.withdrawn = false;
+  markStale();
+  render();
+}
+function doSearch(silent) {
+  const r = findPharmacies(S.postal, S.radius, S.filters, patientById(S.pid).jur);
+  S.search = r;
+  if (!r.invalid && !silent) log('a_search', { f: r.fsa, r: S.radius }, '—', String(r.list.length));
+  if (S.pharmacy && !r.invalid && !r.list.some(x => x.ph.id === S.pharmacy)) S.pharmacy = null;
+}
+function setTherapy(type) {
+  const pt = patientById(S.pid);
+  const list = productsFor(pt.jur).filter(p => p.type === type).sort((a, b) => pname(a).localeCompare(pname(b)));
+  const p = list[0];
+  S.rx = type === 'iso' ? { prod: p.id, strength: p.strengths[0], cpd: 1, days: 30, fills: 5, noSub: false } : { prod: p.id, grams: 30, days: 28, fills: 3, noSub: false };
+  markStale();
+}
+
+/* ------------------------------ render ------------------------------ */
+function header() {
+  const nav = ['check', 'console', 'audit'].map(v => '<button class="nav-btn" data-act="view" data-v="' + v + '"' + (S.view === v ? ' aria-current="page"' : '') + '>' + esc(t('nav_' + v)) + '</button>').join('');
+  return '<header class="hd"><div class="hd-in"><div class="hd-brand"><span class="hd-name">Rx Assist</span><span class="hd-tag">' + esc(t('tagline')) + '</span></div>'
+    + '<nav class="hd-nav" aria-label="Rx Assist">' + nav + '</nav>'
+    + '<button class="lang-btn" data-act="lang" lang="' + (S.lang === 'en' ? 'fr' : 'en') + '">' + esc(t('lang_btn')) + '</button></div></header>'
+    + '<div class="bn' + (PUBLIC_DEMO ? ' bn-pub' : '') + '"><div class="bn-in">' + esc(t(PUBLIC_DEMO ? 'banner_public' : 'banner')) + '</div></div>';
+}
+function stepHead(n, title, hint) {
+  return '<div class="st-head"><span class="st-num">' + n + '</span><h2 class="st-title">' + esc(title) + '</h2>' + (hint ? '<span class="st-hint">' + esc(hint) + '</span>' : '') + '</div>';
+}
+function planChip(p) {
+  if (p.type === 'private') return '<span class="chip">' + esc(t('plan_private', { p: pct(p.coins) })) + (p.dependent ? ' · ' + esc(t('plan_dependent')) : '') + '</span>';
+  return '<span class="chip">' + esc(planName(p)) + '</span>';
+}
+function intake() {
+  const pt = patientById(S.pid), c = consentOf(), rx = S.rx, prod = prodById(rx.prod);
+  let h = '';
+  /* 1 patient */
+  h += '<section class="st-card" aria-labelledby="h-s1">' + stepHead(1, t('s1'), t('s1_hint')).replace('<h2 ', '<h2 id="h-s1" ');
+  h += '<label class="fld"><span class="sr">' + esc(t('s1')) + '</span><select id="f-pid" class="sel" data-f="pid">'
+    + DATA.patients.map(p => '<option value="' + p.id + '"' + (p.id === S.pid ? ' selected' : '') + '>' + esc(p.name + ' · ' + p.jur + ' · ' + t('yrs', { n: p.age })) + '</option>').join('') + '</select></label>';
+  h += '<div class="chips"><span class="chip">' + esc(jname(pt.jur)) + '</span><span class="chip">' + esc(pt.city + ' (' + pt.fsa + ')') + '</span><span class="chip">' + esc(t('yrs', { n: pt.age })) + '</span>'
+    + (pt.plans.length ? pt.plans.map(planChip).join('') : '<span class="chip chip-warn">' + esc(t('no_plans')) + '</span>')
+    + (pt.cbp ? '<span class="chip">' + esc(t('cbp_yes')) + '</span>' : '')
+    + (pt.movedFrom ? '<span class="chip chip-warn">' + esc(t('moved', { j: jname(pt.movedFrom) })) + '</span>' : '') + '</div></section>';
+  /* 2 consent */
+  const rec = r => r.on ? '<span class="tg-rec">' + esc(t('cons_rec', { t: r.t, v: r.v, s: r.s })) + '</span>' : '';
+  h += '<section class="st-card">' + stepHead(2, t('s2'));
+  h += '<div class="tg"><input type="checkbox" class="tg-box" id="f-consA" data-f="consA"' + (c.A.on ? ' checked' : '') + '><label for="f-consA"><span class="tg-txt">' + esc(t('consA')) + '</span><span class="tg-sub">' + esc(t('consA_txt')) + '</span>' + rec(c.A) + '</label></div>';
+  h += '<div class="tg"><input type="checkbox" class="tg-box" id="f-consB" data-f="consB"' + (c.B.on ? ' checked' : '') + (c.A.on ? '' : ' disabled') + '><label for="f-consB"><span class="tg-txt">' + esc(t('consB')) + '</span><span class="tg-sub">' + esc(t('consB_txt')) + (c.A.on ? '' : ' ' + esc(t('consB_needA'))) + '</span>' + rec(c.B) + '</label></div>';
+  h += '<button class="btn-link" data-act="withdraw" id="b-withdraw">' + esc(t('withdraw')) + '</button>';
+  if (S.withdrawn) h += '<p class="alert al-info" role="status">' + esc(t('withdrawn')) + '</p>';
+  h += '</section>';
+  /* 3 prescription */
+  h += '<section class="st-card">' + stepHead(3, t('s3'));
+  h += '<div class="fld"><span class="fld-lab">' + esc(t('therapy')) + '</span><div class="seg" role="group">'
+    + ['iso', 'top'].map(k => '<button class="seg-btn" id="b-th-' + k + '" data-act="therapy" data-v="' + k + '" aria-pressed="' + (prod.type === k) + '">' + esc(t(k)) + '</button>').join('') + '</div></div>';
+  const plist = productsFor(pt.jur).filter(p => p.type === prod.type).sort((a, b) => pname(a).localeCompare(pname(b)));
+  h += '<label class="fld"><span class="fld-lab">' + esc(t('product')) + '</span><select id="f-prod" class="sel" data-f="prod">'
+    + plist.map(p => '<option value="' + p.id + '"' + (p.id === prod.id ? ' selected' : '') + '>' + esc(pname(p) + (p.discontinued ? ' (' + t('discontinued_short') + ')' : '')) + '</option>').join('') + '</select></label>';
+  if (prod.type === 'iso') {
+    h += '<div class="fld-row"><label class="fld"><span class="fld-lab">' + esc(t('strength')) + '</span><select id="f-strength" class="sel" data-f="strength">'
+      + prod.strengths.map(s => '<option value="' + s + '"' + (+rx.strength === s ? ' selected' : '') + '>' + s + ' mg</option>').join('') + '</select></label>'
+      + numField('cpd', rx.cpd, 1) + '</div>';
+    h += '<div class="fld-row">' + numField('days', rx.days, 1) + numField('fills', rx.fills, 1) + '</div>';
+    h += '<p class="alert al-bad" id="err-days" role="alert"' + (S.cbp && +rx.days > 30 ? '' : ' hidden') + '>' + esc(t('err_iso30')) + '</p>';
+    h += '<label class="cb"><input type="checkbox" id="f-cbp" data-f="cbp"' + (S.cbp ? ' checked' : '') + '>' + esc(t('cbp_field')) + '</label>';
+  } else {
+    h += '<div class="fld-row">' + numField('grams', rx.grams, 1) + numField('days', rx.days, 1) + numField('fills', rx.fills, 1) + '</div>';
+    h += '<p class="alert al-bad" id="err-days" hidden></p>';
+  }
+  h += '<label class="cb"><input type="checkbox" id="f-nosub" data-f="nosub"' + (rx.noSub ? ' checked' : '') + '>' + esc(t('nosub')) + '</label>';
+  const fields = ytdFields(pt.plans);
+  const yv = S.ytd[S.pid] || {};
+  h += '<details class="more" id="d-ytd"' + (fields.length ? ' open' : '') + '><summary>' + esc(t('ytd')) + '</summary>';
+  if (!fields.length) h += '<p class="note">' + esc(t('ytd_none')) + '</p>';
+  else {
+    h += '<p class="note">' + esc(t('ytd_hint')) + '</p>';
+    fields.forEach(f => {
+      const lab = fieldLabel(f);
+      h += '<label class="fld"><span class="fld-lab">' + esc(lab) + ' · max ' + money(f.amt) + '</span><input class="inp" type="number" inputmode="decimal" min="0" step="0.01" id="f-ytd-' + esc(f.key.replace(/:/g, '-')) + '" data-f="ytd:' + esc(f.key) + '" value="' + esc(yv[f.key] != null ? yv[f.key] : '') + '"></label>';
+    });
+  }
+  h += '</details></section>';
+  /* 4 pharmacy */
+  h += '<section class="st-card">' + stepHead(4, t('s4'));
+  h += '<div class="fld-row"><label class="fld"><span class="fld-lab">' + esc(t('postal')) + '</span><input class="inp" id="f-postal" data-f="postal" type="text" autocomplete="off" maxlength="7" placeholder="' + esc(t('postal_ph')) + '" value="' + esc(S.postal) + '"></label>'
+    + '<label class="fld"><span class="fld-lab">' + esc(t('radius')) + '</span><select id="f-radius" class="sel" data-f="radius">' + [5, 10, 25, 50, 100].map(r => '<option value="' + r + '"' + (S.radius === r ? ' selected' : '') + '>' + r + ' km</option>').join('') + '</select></label></div>';
+  h += '<p class="note">' + esc(t('postal_hint')) + '</p>';
+  h += '<div class="chips">' + ['partner', 'fr', 'delivery'].map(k => '<label class="cb" style="min-height:44px;margin-right:10px"><input type="checkbox" id="f-flt-' + k + '" data-f="flt:' + k + '"' + (S.filters[k] ? ' checked' : '') + '>' + esc(t('f_' + k)) + '</label>').join('') + '</div>';
+  h += '<button class="btn" id="b-search" data-act="search">' + esc(t('search')) + '</button>';
+  h += pharmList(pt);
+  h += '</section>';
+  /* 5 check */
+  h += '<section class="st-card">' + stepHead(5, t('s5'));
+  h += '<button class="btn btn-pri" id="b-check" data-act="check">' + esc(t('check_btn')) + '</button>';
+  if (S.msg) h += '<p class="alert al-warn" role="alert">' + esc(t(S.msg)) + '</p>';
+  h += '</section>';
+  return h;
+}
+function numField(k, v, min) {
+  return '<label class="fld"><span class="fld-lab">' + esc(t(k)) + '</span><input class="inp" type="number" inputmode="numeric" min="' + min + '" step="1" id="f-' + k + '" data-f="' + k + '" value="' + esc(v == null ? '' : v) + '"></label>';
+}
+function pharmList(pt) {
+  const r = S.search;
+  if (!r) return '';
+  if (r.invalid) return '<p class="alert al-bad" role="alert">' + esc(t('invalid_postal')) + '</p>';
+  let h = '';
+  if (r.mismatch) h += '<p class="alert al-warn" role="alert">' + esc(t('mismatch', { pj: jname(r.postalJur), j: jname(pt.jur) })) + '</p>';
+  if (!r.known) h += '<p class="alert al-info">' + esc(t('unknown_fsa', { f: r.fsa, j: jname(pt.jur) })) + '</p>';
+  if (r.hidden) h += '<p class="note">' + esc(t(r.hidden === 1 ? 'hidden' : 'hidden_n', { n: r.hidden, j: jname(pt.jur) })) + '</p>';
+  if (!r.list.length) return h + '<p class="alert al-info">' + esc(t('none_found')) + '</p>';
+  h += '<ul class="ph-list">' + r.list.map(x => {
+    const p = x.ph, sel = S.pharmacy === p.id;
+    const kmS = x.km == null ? '—' : t('km', { d: (Math.round(x.km * 10) / 10).toLocaleString(loc()) });
+    return '<li class="ph-item" data-sel="' + sel + '"><span class="ph-name">' + esc(p.name) + '</span>'
+      + '<span class="ph-meta">' + esc(p.area + ' · ' + kmS) + '</span>'
+      + '<span class="ph-tags"><span class="ph-tag' + (p.partner ? ' ph-tag-p' : '') + '">' + esc(t(p.partner ? 'ph_partner' : 'ph_nonpartner')) + '</span>' + (p.fr ? '<span class="ph-tag">' + esc(t('ph_fr')) + '</span>' : '') + (p.delivery ? '<span class="ph-tag">' + esc(t('ph_delivery')) + '</span>' : '') + '</span>'
+      + '<button class="btn btn-sm ph-btn" id="b-ph-' + p.id + '" data-act="pick-ph" data-v="' + p.id + '" aria-pressed="' + sel + '">' + esc(t(sel ? 'selected' : 'select')) + '</button></li>';
+  }).join('') + '</ul>';
+  const sp = DATA.pharmacies.find(p => p.id === S.pharmacy);
+  if (sp && !sp.partner) h += '<p class="alert al-info">' + esc(t('nonpartner_note')) + '</p>';
+  h += '<p class="note">' + esc(t('ph_disclosure')) + '</p>';
+  return h;
+}
+
+/* ------------------------------ receipt ----------------------------- */
+function usableB(r) { return r.b && (r.b.status === 'paid' || r.b.status === 'cash'); }
+function railHTML(r) {
+  const s1 = 'done';
+  const s2 = r.bState === 'run' ? 'run' : r.bState === 'skip' ? 'skip' : r.bState === 'done' ? 'done' : 'todo';
+  const s3 = r.bState === 'done' ? 'done' : r.bState === 'skip' ? 'skip' : 'todo';
+  const sub2 = r.bState === 'skip' ? '<span class="rail-sub">' + esc(t(r.bSkip)) + '</span>' : '';
+  return '<ol class="rail"><li data-s="' + s1 + '">1 · ' + esc(t('rail1')) + '</li><li data-s="' + s2 + '">2 · ' + esc(t('rail2')) + sub2 + '</li><li data-s="' + s3 + '">3 · ' + esc(t('rail3')) + '</li></ol>';
+}
+function statusOf(a, f) {
+  if (a.errors.length) return 'sst_blocked';
+  if (a.discontinued) return 'sst_disc';
+  if (a.noPrice) return 'sst_noprice';
+  if (!f.payers.length) return 'sst_cash';
+  if (f.payers.some(p => p.pays > 0)) return f.flags.saPending ? 'sst_sa' : 'sst_covered';
+  if (f.unknown) return 'sst_unknown';
+  return 'sst_notcov';
+}
+function prodLine(a) {
+  const p = a.prod;
+  if (p.type === 'iso') return pname(p) + ' ' + a.strength + ' mg';
+  return pname(p);
+}
+function qtyLine(a) {
+  const rx = a.rx;
+  if (a.prod.type === 'iso') return (S.lang === 'fr' ? rx.cpd + ' caps/jour × ' + rx.days + ' j = ' + a.qty + ' capsules' : rx.cpd + ' cap/day × ' + rx.days + ' d = ' + a.qty + ' capsules') + ' · ' + t('course_sub', { n: rx.fills, d: rx.days });
+  return a.qty + ' g · ' + t('course_sub', { n: rx.fills, d: rx.days });
+}
+function poLine(f) {
+  const po = f.po;
+  const names = arr => arr.map(planName).join(', ');
+  let s;
+  if (po.rule === 'ab_after') s = t('po_ab_after', { priv: esc(names(po.order.filter(p => p.type === 'private'))), pub: esc(names(po.order.filter(p => p.type === 'public'))) });
+  else if (po.rule === 'ab_before') s = t('po_ab_before', { priv: esc(names(po.order.filter(p => p.type === 'private'))), pub: esc(names(po.order.filter(p => p.type === 'public'))) });
+  else if (po.rule === 'single') s = esc(t('po_single', { p: planName(po.order[0]) }));
+  else if (po.rule === 'none') s = esc(t('po_none'));
+  else s = esc(t('po_default', { list: po.order.map(planName).join(t('po_then')) }));
+  if (po.nihbLast) s += ' ' + esc(t('po_nihb')) + ' ' + vmark('verified', 'nihb_last');
+  const mark = (po.rule === 'ab_after' || po.rule === 'ab_before') ? vmark('verified', 'ab_bill11') : (po.rule === 'default' || po.rule === 'qc') ? vmark('demo', 'demo') : '';
+  return '<p class="po-line"><span class="po-lab">' + esc(t('po')) + '</span>' + s + ' ' + mark + '</p>';
+}
+function shareDesc(p) {
+  if (p.plan.type === 'private') return t('bd_share_priv', { c: pct(p.plan.coins) });
+  const g = progOf(p.plan);
+  if (g.free && g.free.indexOf(p.plan.category) >= 0) return t('bd_share_free', { c: p.plan.category });
+  if (g.share === 'zero') return t('bd_share_zero');
+  if (!g.share) return '';
+  const s = g.share, parts = [];
+  if (s.copayPct != null) { const row = s.copayMaxByDate.find(r => todayISO() >= r[0]); parts.push(t('bd_share_copay', { pct: pct(s.copayPct), max: moneyTxt(row ? row[1] : null) })); }
+  if (s.copayFixed != null && !s.ded) parts.push(t('bd_share_fixed', { x: moneyTxt(s.copayFixed) }));
+  if (s.ded) parts.push(t('bd_share_ded', { x: moneyTxt(s.ded.amt), per: t('per_' + s.ded.per), c: s.coins != null ? pct(s.coins) : '—' }) + (s.copayFixed != null ? '; ' + t('bd_share_fixed', { x: moneyTxt(s.copayFixed) }) : ''));
+  if (s.oop) parts.push(t('bd_share_cap', { list: s.oop.map(o => moneyTxt(o.amt) + ' (' + t('per_' + o.per) + ')').join(', ') }));
+  return parts.join(' · ');
+}
+function bdRow(label, val, cls, sub) {
+  return '<li class="bd-row' + (cls ? ' ' + cls : '') + '"><span class="bd-l">' + label + (sub ? '<span class="bd-sub">' + sub + '</span>' : '') + '</span><span class="bd-lead"></span><span class="bd-v">' + val + '</span></li>';
+}
+function breakdown(a, f) {
+  const unit = a.prod.type === 'iso' ? t('unit_cap') : t('unit_g');
+  const basis = f.price.basis;
+  let h = '<h3 class="sec-h">' + esc(t('bd')) + '</h3><ul class="bd">';
+  const bsub = esc(t('bd_qty', { q: a.qty + (a.prod.type === 'iso' ? '' : ' g'), u: unitTxt(f.dispUnit) + '/' + unit })) + ' · ' + esc(t('basis_' + basis)) + ' ' + vmark(f.price.v === 'reference' ? 'reference' : f.price.v, f.price.src);
+  h += bdRow(esc(t('bd_drug')), money(f.drug), '', bsub);
+  if (f.subst) h += '<li class="note">' + esc(t('subst_line', { n: f.lca.prodId ? pname(prodById(f.lca.prodId)) : '—', u: unitTxt(f.lca.unit) + '/' + unit, b: pname(a.prod) })) + '</li>';
+  h += bdRow(esc(t('bd_markup', { p: pct(DATA.settings.markupPct) })), money(f.markup), '', vmark('demo', 'demo'));
+  h += bdRow(esc(t('bd_fee')), money(f.fee), '', vmark('demo', 'demo'));
+  h += bdRow(esc(t('bd_total')), money(f.total), 'bd-tot');
+  if (f.brandDiff > 0) {
+    h += bdRow(esc(t('bd_elig')), money(f.eligTotal), '', esc(unitTxt(f.lca.unit) + '/' + unit) + (f.lca.prodId ? ' · ' + esc(pname(prodById(f.lca.prodId))) : ''));
+  }
+  f.payers.forEach(p => {
+    const nm = esc(planName(p.plan));
+    const cellMark = p.cell ? ' · ' + esc(stLabel(p.cell.st)) + ' ' + vmark(p.cell.v, p.cell.src) : '';
+    const g = progOf(p.plan);
+    const progMark = g ? ' ' + vmark(g.v, g.src) : '';
+    if (p.st === 'unknown') h += bdRow(esc(t('bd_pays_nv', { p: planName(p.plan), f: L(DATA.jurisdictions[p.plan.type === 'federal' ? 'NIHB' : a.jur].formulary) })), esc(t('nv_slab')), '', cellMark.slice(3));
+    else if (p.st === 'notcov') h += bdRow(esc(t('bd_pays_notcov', { p: planName(p.plan) })), money(0), '', cellMark.slice(3));
+    else if (p.st === 'params') h += bdRow(esc(t('bd_pays_params', { p: planName(p.plan) })), '—', '', vmark('not_verified'));
+    else if (p.st === 'excluded') h += bdRow(nm, money(0), '', esc(t('st_excluded')));
+    else h += bdRow(esc(t('bd_pays', { p: planName(p.plan) })), money(p.pays), '', esc(shareDesc(p)) + progMark + cellMark);
+  });
+  if (f.brandDiff > 0 && f.paidAny) h += bdRow(esc(t('bd_diff')), money(f.brandDiff), '', esc(L(DATA.jurisdictions[a.jur].generic)) + ' ' + vmark(DATA.jurisdictions[a.jur].genericV, a.jur === 'AB' ? 'ab_lca' : null));
+  h += bdRow(esc(t('bd_patient')), f.unknown ? esc(t('nv_slab')) : money(f.patient), 'bd-pt bd-tot', f.unknown ? esc(t('upto', { x: moneyTxt(f.upper) })) : '');
+  return h + '</ul>';
+}
+function nextSteps(r, a, f) {
+  const items = [];
+  const jurD = DATA.jurisdictions[a.jur];
+  (a.barriers || []).forEach(b => {
+    if (b.id === 'sa') {
+      const who = a.jur === 'AB' ? 'Alberta Blue Cross' : planName(b.plan);
+      items.push(b.pending ? esc(t('ns_sa', { who })) + '<br><span class="note">' + esc(t('ns_criteria', { c: L(DATA.criteria.AB_sa) })) + '</span>' : esc(t('ns_sa_ok')));
+    } else if (b.id === 'lu') items.push(esc(t('ns_lu', { c: b.code, a: L(b.cell.luAuth) })) + '<br><span class="note">' + esc(t('ns_criteria', { c: L(b.cell.criteria) })) + '</span>');
+    else if (b.id === 'notcov') items.push(esc(t('ns_notcov', { p: planName(b.plan) })));
+    else if (b.id === 'lca') items.push(esc(t('ns_lca', { d: moneyTxt(b.diff) })));
+    else if (b.id === 'subst') items.push(esc(t('ns_subst', { n: b.lca.prodId ? pname(prodById(b.lca.prodId)) : '—' })));
+    else if (b.id === 'lastresort') items.push(esc(t('ns_lastresort')));
+    else if (b.id === 'unverified') { const jd = DATA.jurisdictions[b.jur]; items.push(esc(t('ns_unverified', { j: jname(b.jur), f: L(jd.formulary) })) + ' <a href="' + esc(jd.url) + '" target="_blank" rel="noopener">' + esc(L(jd.formulary)) + '</a>'); }
+    else if (b.id === 'params') items.push(esc(t('ns_params', { p: planName(b.plan) })));
+    else if (b.id === 'typeu') items.push(esc(t('ns_typeu')) + ' <a href="' + esc(jurD.url) + '" target="_blank" rel="noopener">ADBL</a>');
+    else if (b.id === 'nonsubst') items.push(esc(t('ns_nonsubst')));
+    else if (b.id === 'excluded') items.push(esc(t('ns_excl_' + b.reason, { p: planName(b.plan), a: a.pt.age })));
+    else if (b.id === 'nocoverage') items.push(esc(t('ns_nocoverage')));
+    else if (b.id === 'moved') items.push(esc(t('ns_moved', { j: jname(b.from) })));
+    else if (b.id === 'isorules') items.push(esc(t('ns_isorules')));
+  });
+  if (a.rx.noSub && f && f.brandDiff > 0) items.push(esc(t('ns_nosub_exc')));
+  if (a.prod.shortage) items.push(esc(t('ns_shortage')));
+  if (a.prod.recon) items.push(esc(t('ns_recon')));
+  if (a.prod.box && a.qty % a.prod.box) items.push(esc(t('ns_box')));
+  if (a.prod.dosing === 'bid') items.push(esc(t('ns_bid')));
+  if (r.b && r.b.plansFound) items.push(esc(t('ns_add_cov')));
+  if (!items.length) items.push(esc(t('ns_none')));
+  return '<h3 class="sec-h">' + esc(t('ns')) + '</h3><ul class="ns-list">' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>';
+}
+function checklist(cbp) {
+  const items = [1, 2, 3, 4, 5, 6].map(i => '<li><span class="chk-box" aria-hidden="true"></span><span>' + esc(t('chk_' + i)) + '</span></li>').join('');
+  return '<h3 class="sec-h">' + esc(t('chk')) + '</h3><ul class="chk-list">' + items + '</ul><p class="note">' + esc(t('chk_note')) + ' ' + vmark('partial', 'monograph') + '</p>' + (cbp ? '' : '<p class="note">' + esc(t('chk_na')) + '</p>');
+}
+function covCell(row) {
+  if (row.disc) return esc(t('cmp_disc'));
+  const r = row.r;
+  if (!r.fill) return r.noPrice ? esc(t('cmp_noprice')) : '—';
+  if (!r.fill.payers.length) return esc(t('sst_cash'));
+  return r.fill.payers.map(p => {
+    if (p.plan.type === 'private') return esc(t('cmp_priv')) + ' ' + pct(p.plan.coins) + '%';
+    const c = p.cell;
+    return esc(stLabel(c.st)) + ' ' + vmark(c.v, c.src);
+  }).join('<br>') + (r.fill.price.basis !== 'listed' ? '<br><span class="note">' + esc(t('basis_' + r.fill.price.basis)) + '</span>' : '');
+}
+function fillCell(r) {
+  if (!r || r.discontinued) return '—';
+  if (r.noPrice) return esc(t('cmp_noprice'));
+  if (r.unknown) return esc(t('cmp_nv')) + '<br><span class="note">' + esc(t('upto', { x: moneyTxt(r.perFill.upper) }).replace(/\.$/, '')) + '</span>';
+  return r.isRange ? money(r.perFill.low) + '–' + money(r.perFill.high) : money(r.perFill.high);
+}
+function courseCell(r) {
+  if (!r || r.discontinued || r.noPrice) return '—';
+  if (r.unknown) return esc(t('cmp_nv'));
+  return r.courseRange ? money(r.course.low) + '–' + money(r.course.high) : money(r.course.high);
+}
+function compare(r) {
+  const rows = compareRows(r.input, S.cmp);
+  const head = ['cmp_prod', 'cmp_cov', 'cmp_fill', 'cmp_course'].map((k, i) => '<th' + (i > 1 ? ' class="num"' : '') + ' scope="col">' + esc(t(k)) + '</th>').join('');
+  const body = rows.map(x => {
+    const isThis = x.prod.id === r.a.prod.id;
+    const name = esc(pname(x.prod)) + (x.prod.type === 'iso' ? ' ' + x.rx.strength + ' mg' : '') + (isThis ? ' <span class="note">(' + esc(t('cmp_this')) + ')</span>' : '')
+      + (x.near ? '<br><span class="note">' + esc(t('cmp_near', { s: x.rx.strength })) + '</span>' : '')
+      + (x.lowest ? '<br><span class="tag-low">' + esc(t('cmp_lowest')) + '</span>' : '');
+    return '<tr class="' + (x.disc ? 'row-disc' : '') + (isThis ? ' row-this' : '') + '"><td data-l="' + esc(t('cmp_prod')) + '">' + name + '</td><td data-l="' + esc(t('cmp_cov')) + '">' + covCell(x) + '</td><td class="num" data-l="' + esc(t('cmp_fill')) + '">' + fillCell(x.r) + '</td><td class="num" data-l="' + esc(t('cmp_course')) + '">' + courseCell(x.r) + '</td></tr>';
+  }).join('');
+  return '<h3 class="sec-h">' + esc(t('cmp')) + '</h3><div class="cmp-bar"><div class="seg" role="group">'
+    + ['mol', 'all'].map(k => '<button class="seg-btn" id="b-cmp-' + k + '" data-act="cmp" data-v="' + k + '" aria-pressed="' + (S.cmp === k) + '">' + esc(t('cmp_' + k)) + '</button>').join('')
+    + '</div></div><table class="tbl stack"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table><p class="note">' + esc(t('cmp_note')) + '</p>';
+}
+function howCalc(r, a, f) {
+  const days = Math.round(+a.rx.days);
+  const dates = (r.a.high.fills || []).map(x => dateTxt(x.date)).join(', ');
+  const li = [];
+  li.push(t('as_claim', { d: dateTxt(a.date), n: days, list: dates }));
+  li.push(t('as_settings', { p: pct(DATA.settings.markupPct), f: moneyTxt(DATA.settings.dispensingFee) }));
+  li.push(t('as_basis', { b: t('basis_' + f.price.basis), u: unitTxt(f.price.unit), unit: a.prod.type === 'iso' ? t('unit_cap') : t('unit_g') }));
+  li.push(t('as_public'));
+  if (f.po.rule === 'ab_after') li.push(t('as_cob'));
+  li.push(t('as_ytd', { list: !a.fields.length ? t('as_ytd_none') : a.missing && a.missing.length ? t('as_ytd_missing') + ': ' + missingLabels(a) : a.fields.map(x => fieldLabel(x) + ' = ' + moneyTxt(+(r.input.ytd || {})[x.key] || 0)).join('; ') }));
+  li.push(t('as_noguess'));
+  if (a.fields.length && a.high.crossesYear) li.push(t('crosses_year'));
+  if (a.fields.length && a.high.crossesRamq) li.push(t('crosses_ramq'));
+  let h = '<details class="det" id="d-how"><summary>' + esc(t('how')) + '</summary><ul class="as-list">' + li.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  h += '<p class="note"><b>' + esc(t('how_status')) + '</b></p><ul class="as-list">';
+  f.payers.forEach(p => { if (p.cell) h += '<li>' + esc(planName(p.plan) + ': ' + stLabel(p.cell.st)) + ' · ' + esc(p.cell.src ? srcLine(p.cell.src) : t('v_not_verified')) + '</li>'; });
+  h += '<li>' + esc(t('basis_' + f.price.basis)) + ' · ' + esc(f.price.src ? srcLine(f.price.src) : '') + '</li>';
+  if (f.po.rule === 'ab_after' || f.po.rule === 'ab_before') h += '<li>' + esc(t('po')) + ' · ' + esc(srcLine('ab_bill11')) + '</li>';
+  h += '</ul><p class="note"><b>' + esc(t('how_prog')) + '</b></p><ul class="as-list">';
+  f.payers.forEach(p => { const g = progOf(p.plan); if (g) h += '<li>' + esc(L(g) + ': ' + (shareDesc(p) || t('v_not_verified'))) + ' · ' + esc(t('v_' + g.v)) + (DATA.sources[g.src] ? ' · ' + esc(srcLine(g.src)) : '') + (g.note ? ' · ' + esc(L(g.note)) : '') + (g.premium ? ' · ' + esc(L(g.premium)) : '') + '</li>'; });
+  h += '</ul></details>';
+  return h;
+}
+function buildJSON(r) {
+  const a = r.a, f = a.fill, b = r.b, ub = usableB(r);
+  const res = ub ? b.res : a;
+  const ff = res.fill;
+  const cov = !ff ? (a.discontinued ? 'not_covered' : 'unknown') : ff.unknown ? 'unknown' : ff.payers.some(p => p.pays > 0) ? ((ff.flags.saPending || ff.flags.lu || ff.flags.typeUnverified || ff.brandDiff > 0) ? 'covered_with_restriction' : 'covered') : (ff.payers.length ? 'not_covered' : 'not_covered');
+  const rows = a.fill ? compareRows(r.input, S.cmp) : [];
+  return {
+    drug: { din: null, name: pname(a.prod), product: a.prod.generic ? 'generic' : 'brand', strength: a.prod.type === 'iso' ? a.strength + ' mg' : L(a.prod.ingr), form: a.prod.type === 'iso' ? 'capsule' : 'topical', qty: a.qty || 0, days_supply: +a.rx.days || 0, fills: +a.rx.fills || 0, no_substitution: !!a.rx.noSub },
+    patient_province: a.jur,
+    payer_order: ff ? ff.po.order.map((p, i) => ({ payer: planName(p), role: i === 0 ? 'primary' : 'secondary', rule: ff.po.rule, source_version: DATA.meta.rulesVersion, as_of: DATA.meta.asOf })) : [],
+    coverage_status: cov,
+    requires_pa_or_sa: !!(ff && (ff.flags.saPending || ff.payers.some(p => p.cell && p.cell.st === 'sa'))),
+    pa_criteria: ff && ff.payers.some(p => p.cell && p.cell.st === 'sa') ? [L(DATA.criteria.AB_sa)] : ff && ff.flags.lu ? ['LU ' + ff.flags.lu] : [],
+    estimate: f ? { patient_cost_low: a.unknown ? null : a.perFill.low, patient_cost_expected: a.unknown || a.isRange ? null : a.perFill.high, patient_cost_high: a.unknown ? null : a.perFill.high, patient_cost_upper_if_public_pays_nothing: a.unknown ? a.perFill.upper : null, payer_share: r2(f.total - f.upper), currency: 'CAD', course_patient_low: a.course.low, course_patient_high: a.course.high, course_plan_total: a.course.plan, missing_inputs: a.missing || [], assumptions: ['markup ' + DATA.settings.markupPct, 'fee ' + DATA.settings.dispensingFee, 'price_basis ' + f.price.basis] } : null,
+    live_check: { performed: !!b, result: b ? (b.status === 'cash' ? 'covered' : b.status === 'paid' ? 'covered' : b.status) : 'unavailable', rejection_code: b && b.code ? b.code : '', patient_share: ub ? b.res.perFill.high : null, after_approval_patient_share: b && b.after ? b.after.perFill.high : null, claim_ref: b ? b.ref : '', timestamp: b ? r.at : '' },
+    source_authority: ub ? 'live_pharmacy' : 'rules_estimate',
+    reconciliation: { status: r.rec ? r.rec.status : 'single_path', difference: r.rec && r.rec.difference != null ? r.rec.difference : null },
+    alternatives: rows.map(x => ({ product: pname(x.prod) + (x.prod.type === 'iso' ? ' ' + x.rx.strength + ' mg' : ''), patient_cost_expected: x.r && !x.r.unknown && !x.r.isRange && x.r.perFill ? x.r.perFill.high : null, course_total_high: x.key, coverage_status: x.disc ? 'discontinued' : x.r && x.r.unknown ? 'unknown' : x.covered ? 'covered' : 'not_covered', lowest_cost_covered: !!x.lowest })),
+    barriers: (a.barriers || []).map(x => x.id),
+    next_steps: [],
+    pharmacy_options: S.search && S.search.list ? S.search.list.map(x => ({ name: x.ph.name, partner: x.ph.partner, ships_to_home: false, cold_chain: false, province_licensed: true, km: x.km == null ? null : Math.round(x.km * 10) / 10 })) : [],
+    disclaimer: t('disclaimer', { d: DATA.meta.asOf, v: DATA.meta.rulesVersion }),
+    data_freshness: { formulary_updated: DATA.meta.asOf, carrier_plan_updated: 'demo', switch_checked_at: b ? r.at : '' }
+  };
+}
+function receipt() {
+  const r = S.result;
+  if (!r) return '<div class="empty"><h2>' + esc(t('empty_title')) + '</h2><p>' + esc(t('empty_body')) + '</p></div>';
+  const a = r.a, pt = a.pt;
+  const ph = DATA.pharmacies.find(p => p.id === S.pharmacy);
+  let h = '<div class="stale" id="stale" data-on="' + S.stale + '" role="status"><span>' + esc(t('stale')) + '</span><button class="btn btn-sm" id="b-recheck" data-act="check">' + esc(t('stale_btn')) + '</button></div>';
+  h += '<article class="rc" aria-live="polite"><div class="rc-head"><span class="rc-title">' + esc(t('rc_title')) + '</span><span>' + esc(t('rc_claim', { d: dateTxt(a.date) })) + '</span><span>' + esc(t('rc_rules', { v: DATA.meta.rulesVersion })) + '</span></div>';
+  h += railHTML(r);
+  h += '<h2 class="rc-prod">' + esc(prodLine(a)) + '</h2><div class="rc-sub">' + esc(a.qty ? qtyLine(a) : '') + ' · ' + esc(pt.name + ', ' + jname(pt.jur)) + ' · ' + esc(ph ? t('rc_pharm', { p: ph.name }) : t('rc_nopharm')) + '</div>';
+  if (a.errors.length) {
+    h += '<div class="slab"><div class="slab-fig"><div class="slab-lab">' + esc(t('pays')) + '</div><div class="slab-num">—</div></div><div class="slab-stat"><span class="slab-st">' + esc(t('sst_blocked')) + '</span></div></div>';
+    h += a.errors.map(e => '<p class="alert al-bad" role="alert">' + esc(t('err_' + e)) + '</p>').join('');
+    if (a.prod.type === 'iso') h += checklist(r.input.cbp);
+    return h + fine(a) + '</article>';
+  }
+  if (a.discontinued || a.noPrice) {
+    h += '<div class="slab"><div class="slab-fig"><div class="slab-lab">' + esc(t('pays')) + '</div><div class="slab-num">—</div></div><div class="slab-stat"><span class="slab-st">' + esc(t(a.discontinued ? 'sst_disc' : 'sst_noprice')) + '</span></div></div>';
+    h += '<h3 class="sec-h">' + esc(t('ns')) + '</h3><ul class="ns-list"><li>' + esc(a.discontinued ? t('ns_disc', { d: dateTxt(a.prod.discontinued) }) : t('ns_noprice', { j: jname(a.jur) })) + ' ' + vmark('verified', a.discontinued ? a.prod.discSrc : a.prod.srcInfo) + '</li></ul>';
+    h += '<details class="det" open><summary>' + esc(t('cmp')) + '</summary>' + compare(r) + '</details>';
+    return h + fine(a) + '</article>';
+  }
+  const ub = usableB(r);
+  const src = ub ? r.b.res : a;
+  const f = src.fill;
+  /* slab */
+  let num, lab, labCls, long = false;
+  if (ub) { num = money(r.b.res.perFill.high); lab = r.rec.status === 'agreed' ? t('lab_exact_v') : t('lab_exact'); labCls = 'src-exact'; }
+  else if (a.unknown) { num = esc(t('nv_slab')); lab = t('lab_est'); labCls = 'src-est'; long = true; }
+  else if (a.isRange) { num = money(a.perFill.low) + ' – ' + money(a.perFill.high); lab = t('lab_est'); labCls = 'src-est'; long = true; }
+  else { num = money(a.perFill.high); lab = t('lab_est'); labCls = 'src-est'; }
+  const conds = [];
+  if (f.flags.saPending) conds.push(t('after_sa'));
+  if (f.flags.typeUnverified) conds.push(t('cond_tu'));
+  if (f.flags.lu) conds.push(t('cond_lu', { c: f.flags.lu }));
+  h += '<div class="slab"><div class="slab-fig"><div class="slab-lab">' + esc(t('pays')) + '</div><div class="slab-num' + (long ? ' slab-long' : '') + '">' + num + '</div><div class="slab-per">' + esc(t('per_fill')) + '</div></div>'
+    + '<div class="slab-stat"><span class="slab-st">' + esc(t(statusOf(a, f))) + '</span><span class="slab-src ' + labCls + '">' + esc(lab) + '</span>'
+    + conds.map(c => '<span class="slab-cond">' + esc(c) + '</span>').join('')
+    + (a.unknown && !ub ? '<span class="slab-cond">' + esc(t('upto', { x: moneyTxt(a.perFill.upper) })) + '</span>' : '')
+    + (a.isRange && !ub ? '<span class="slab-cond">' + esc(t('range_note', { f: missingLabels(a) })) + '</span>' : '') + '</div></div>';
+  /* path B outcome */
+  h += bOutcome(r);
+  h += poLine(f);
+  /* course tile */
+  const c = src.course;
+  const cPt = src.unknown ? esc(t('nv_slab')) : (src.courseRange ? money(c.low) + ' – ' + money(c.high) : money(c.high));
+  h += '<div class="tiles"><div class="tile"><div class="tile-lab">' + esc(t('course')) + ' · ' + esc(t('c_patient')) + '</div><div class="tile-num">' + cPt + '</div><div class="tile-sub">' + esc(t('course_sub', { n: a.rx.fills, d: a.rx.days })) + (src.unknown ? ' · ' + esc(t('upto', { x: moneyTxt(c.upper) })) : '') + '</div></div>'
+    + '<div class="tile"><div class="tile-lab">' + esc(t('course')) + ' · ' + esc(t('c_plans')) + '</div><div class="tile-num">' + (src.unknown && !c.plan ? '—' : money(c.plan)) + '</div><div class="tile-sub">' + esc(a.fields.length && a.high.crossesYear ? t('crosses_year') : a.fields.length && a.high.crossesRamq ? t('crosses_ramq') : '') + '</div></div></div>';
+  h += breakdown(a, f);
+  h += nextSteps(r, a, f);
+  if (a.prod.type === 'iso') h += checklist(r.input.cbp);
+  h += compare(r);
+  h += howCalc(r, a, f);
+  h += '<details class="det" id="d-json"><summary>' + esc(t('json')) + '</summary><button class="btn btn-sm" id="b-copy" data-act="copy">' + esc(t('copy')) + '</button> <span id="copy-msg" class="note" role="status"></span><pre class="json" id="json-out" tabindex="0">' + esc(JSON.stringify(buildJSON(r), null, 2)) + '</pre></details>';
+  return h + fine(a) + '</article>';
+}
+function bOutcome(r) {
+  const b = r.b;
+  if (r.bState === 'run') return '<p class="res-b note" role="status">' + esc(t('rail2')) + '…</p>';
+  if (!b) return '<p class="res-b note">' + esc(t('rec_single')) + '</p>';
+  let h = '<div class="res-b">';
+  if (b.status === 'paid') h += '<p class="alert al-ok">' + esc(t('b_paid', { r: b.ref })) + ' ' + esc(recText(r.rec)) + '</p>';
+  else if (b.status === 'cash') h += '<p class="alert al-info">' + esc(t('b_cash', { r: b.ref })) + ' ' + esc(recText(r.rec)) + '</p>';
+  else if (b.status === 'unavailable') h += '<p class="alert al-info">' + esc(t('b_unavail', { r: b.ref })) + '</p>';
+  else {
+    const k = DATA.rejectCodes[b.code];
+    h += '<p class="alert ' + (k ? 'al-warn' : 'al-bad') + '" role="alert">' + esc(t('b_rej', { r: b.ref, c: b.code })) + ' '
+      + (k ? esc(t('b_rej_known', { m: L(k), a: L(k.act) })) : esc(t('b_unknown', { c: b.code }))) + '</p>';
+    if (b.code === 'D-SA1' && b.after) h += '<p class="note">' + esc(t('b_after', { x: moneyTxt(b.after.perFill.high) })) + '</p><button class="btn btn-sm" id="b-approve" data-act="approve">' + esc(t('approve_btn')) + '</button>';
+  }
+  if (r.rec && r.rec.status === 'disagreed') h += '<p class="alert al-bad" role="alert">' + esc(t('rec_dis', { d: (r.rec.difference != null ? (r.rec.difference > 0 ? '+' : '') + moneyTxt(r.rec.difference) : moneyTxt(r.rec.live)) })) + '</p>';
+  h += '<p class="note">' + esc(t('sim')) + '</p></div>';
+  return h;
+}
+function recText(rec) {
+  if (!rec) return '';
+  if (rec.status === 'agreed') return t(Array.isArray(rec.est) ? 'rec_agreed_range' : 'rec_agreed');
+  if (rec.status === 'b_answers') return t('rec_b_answers');
+  if (rec.status === 'b_only') return t('rec_b_only');
+  if (rec.status === 'disagreed') return '';
+  return t('rec_single');
+}
+function fine(a) {
+  const jd = DATA.jurisdictions[a.jur];
+  return '<div class="fine"><p>' + esc(t('disclaimer', { d: dateTxt(DATA.meta.asOf), v: DATA.meta.rulesVersion })) + '</p><p>' + esc(t('neutral')) + '</p><p>' + esc(t('privacy', { l: jd.law })) + ' ' + vmark(jd.lawV, null) + '</p></div>';
+}
+function viewCheck() {
+  return '<div class="ck-grid"><div class="ck-left">' + intake() + '</div><div class="ck-right" id="result">' + receipt() + '</div></div>';
+}
+
+/* ------------------------------ console ----------------------------- */
+function viewConsole() {
+  let h = '<h1 class="pg-h">' + esc(t('con')) + '</h1><div class="con-grid">';
+  h += '<section class="sec"><h2 class="sec-title">' + esc(t('con_bill')) + '</h2><div class="tg"><input type="checkbox" class="tg-box" id="f-bill" data-f="bill"' + (S.billable ? ' checked' : '') + '><label for="f-bill"><span class="tg-txt">' + esc(t('con_bill_lab')) + '</span><span class="tg-sub">' + esc(t('con_bill_desc')) + '</span></label></div>';
+  h += '<h3 class="sec-title" style="margin-top:12px">' + esc(t('con_set')) + '</h3><div class="fld-row"><label class="fld"><span class="fld-lab">' + esc(t('con_markup')) + '</span><input class="inp" type="number" min="0" max="50" step="0.5" id="f-markup" data-f="markup" value="' + esc(Math.round(DATA.settings.markupPct * 1000) / 10) + '"></label>'
+    + '<label class="fld"><span class="fld-lab">' + esc(t('con_fee')) + '</span><input class="inp" type="number" min="0" max="50" step="0.01" id="f-fee" data-f="fee" value="' + esc(DATA.settings.dispensingFee) + '"></label></div></section>';
+  const qh = ['q_ref', 'q_time', 'q_pt', 'q_prod', 'q_ph', 'q_res', 'q_share'];
+  h += '<section class="sec"><h2 class="sec-title">' + esc(t('con_q')) + '</h2>' + (S.claims.length ? '<table class="tbl stack"><thead><tr>' + qh.map(k => '<th scope="col">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>'
+    + S.claims.map(c => '<tr><td data-l="' + esc(t('q_ref')) + '">' + esc(c.ref) + '</td><td data-l="' + esc(t('q_time')) + '">' + esc(c.time.slice(11)) + '</td><td data-l="' + esc(t('q_pt')) + '">' + esc(patientById(c.pid).name) + '</td><td data-l="' + esc(t('q_prod')) + '">' + esc(pname(c.prod) + (c.strength ? ' ' + c.strength + ' mg' : '')) + '</td><td data-l="' + esc(t('q_ph')) + '">' + esc(c.ph) + '</td><td data-l="' + esc(t('q_res')) + '">' + esc(c.status + (c.code ? ' ' + c.code : '')) + '</td><td class="num" data-l="' + esc(t('q_share')) + '">' + money(c.share) + '</td></tr>').join('')
+    + '</tbody></table>' : '<p class="note">' + esc(t('con_q_empty')) + '</p>') + '</section>';
+  h += '<section class="sec"><h2 class="sec-title">' + esc(t('con_codes')) + '</h2><table class="tbl stack"><thead><tr><th scope="col">' + esc(t('code')) + '</th><th scope="col">' + esc(t('meaning')) + '</th><th scope="col">' + esc(t('action')) + '</th></tr></thead><tbody>'
+    + Object.keys(DATA.rejectCodes).map(k => '<tr><td data-l="' + esc(t('code')) + '"><b>' + esc(k) + '</b></td><td data-l="' + esc(t('meaning')) + '">' + esc(L(DATA.rejectCodes[k])) + '</td><td data-l="' + esc(t('action')) + '">' + esc(L(DATA.rejectCodes[k].act)) + '</td></tr>').join('')
+    + '</tbody></table><p class="note">' + esc(t('con_codes_note')) + '</p></section>';
+  const dh = ['d_name', 'd_area', 'd_jur', 'ph_partner', 'f_fr', 'f_delivery'];
+  h += '<section class="sec"><h2 class="sec-title">' + esc(t('con_dir')) + '</h2><table class="tbl stack"><thead><tr>' + dh.map(k => '<th scope="col">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>'
+    + DATA.pharmacies.map(p => '<tr><td data-l="' + esc(t('d_name')) + '">' + esc(p.name) + '</td><td data-l="' + esc(t('d_area')) + '">' + esc(p.area) + '</td><td data-l="' + esc(t('d_jur')) + '">' + esc(p.jur) + '</td><td data-l="' + esc(t('ph_partner')) + '">' + esc(t(p.partner ? 'yes' : 'no')) + '</td><td data-l="' + esc(t('f_fr')) + '">' + esc(t(p.fr ? 'yes' : 'no')) + '</td><td data-l="' + esc(t('f_delivery')) + '">' + esc(t(p.delivery ? 'yes' : 'no')) + '</td></tr>').join('')
+    + '</tbody></table></section></div>';
+  /* coverage matrix */
+  const cnt = { v: 0, p: 0, d: 0, n: 0 };
+  const prods = DATA.products.slice().sort((a, b) => pname(a).localeCompare(pname(b)));
+  const rows = prods.map(p => '<tr><th scope="row">' + esc(pname(p)) + (p.discontinued ? '<br><span class="note">' + esc(t('discontinued_short')) + '</span>' : '') + '</th>' + JURS.map(j => {
+    if (p.onlyJur && p.onlyJur.indexOf(j) < 0) return '<td class="mx-nv">—</td>';
+    const c = cellOf(p.id, j);
+    if (c.v === 'verified') cnt.v++; else if (c.v === 'partial') cnt.p++; else if (c.v === 'demo') cnt.d++; else cnt.n++;
+    return '<td' + (c.v === 'not_verified' ? ' class="mx-nv"' : '') + '><span class="mx-st">' + esc(stLabel(c.st)) + '</span>' + vmark(c.v, c.src) + '</td>';
+  }).join('') + '</tr>').join('');
+  h += '<section class="sec" style="margin-top:14px"><h2 class="sec-title">' + esc(t('con_mx')) + '</h2><p class="note">' + esc(t('con_mx_note')) + '</p><p class="note"><b>' + esc(t('mx_count', cnt)) + '</b></p>'
+    + '<div class="scroll"><table class="tbl mx"><thead><tr><th scope="col">' + esc(t('cmp_prod')) + '</th>' + JURS.map(j => '<th scope="col" title="' + esc(jname(j)) + '">' + j + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  return h;
+}
+function viewAudit() {
+  const cols = ['a_when', 'a_who', 'a_what', 'a_path', 'a_res', 'a_ver'];
+  let h = '<h1 class="pg-h">' + esc(t('aud')) + '</h1><section class="sec"><p class="note">' + esc(t('aud_note')) + '</p>';
+  if (!S.audit.length) return h + '<p class="note">' + esc(t('aud_empty')) + '</p></section>';
+  h += '<table class="tbl stack"><thead><tr>' + cols.map(k => '<th scope="col">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>'
+    + S.audit.map(e => '<tr><td data-l="' + esc(t('a_when')) + '" style="white-space:nowrap">' + esc(e.t) + '</td><td data-l="' + esc(t('a_who')) + '">' + esc(t(e.who === 'pharm' ? 'a_pharm' : 'a_user')) + '</td><td data-l="' + esc(t('a_what')) + '">' + esc(t(e.key, e.vars)) + '</td><td data-l="' + esc(t('a_path')) + '">' + esc(e.path) + '</td><td data-l="' + esc(t('a_res')) + '">' + esc(e.result) + '</td><td data-l="' + esc(t('a_ver')) + '">' + esc(e.ver) + '</td></tr>').join('')
+    + '</tbody></table></section>';
+  return h;
+}
+function render() {
+  const app = $('app');
+  if (!app) return;
+  const ae = document.activeElement, id = ae && ae.id;
+  let sel = null;
+  try { if (ae && ae.type === 'text') sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) { sel = null; }
+  const opened = {};
+  ['d-how', 'd-json'].forEach(k => { const d = $(k); if (d) opened[k] = d.open; });
+  document.documentElement.lang = S.lang;
+  app.innerHTML = header() + '<main class="wrap" id="main">' + (S.view === 'console' ? viewConsole() : S.view === 'audit' ? viewAudit() : viewCheck()) + '</main>';
+  Object.keys(opened).forEach(k => { const d = $(k); if (d && opened[k]) d.open = true; });
+  if (id) { const n = $(id); if (n && n.focus) { n.focus({ preventScroll: true }); if (sel && n.setSelectionRange) { try { n.setSelectionRange(sel[0], sel[1]); } catch (e) { /* number inputs */ } } } }
+}
+
+/* ------------------------------ events ------------------------------ */
+function act(name, el) {
+  const v = el && el.getAttribute ? el.getAttribute('data-v') : null;
+  if (name === 'view') { S.view = v; render(); if (window.scrollTo) window.scrollTo(0, 0); return; }
+  if (name === 'lang') { S.lang = S.lang === 'en' ? 'fr' : 'en'; try { localStorage.setItem('rxa-lang', S.lang); } catch (e) { /* storage unavailable */ } render(); return; }
+  if (name === 'therapy') { const cur = prodById(S.rx.prod).type; if (cur !== v) setTherapy(v); render(); return; }
+  if (name === 'withdraw') { withdraw(); return; }
+  if (name === 'search') { const pi = $('f-postal'); if (pi) S.postal = pi.value; doSearch(false); render(); return; }
+  if (name === 'pick-ph') { S.pharmacy = v; const p = DATA.pharmacies.find(x => x.id === v); log('a_select', { n: p.name }, '—', p.partner ? 'partner' : 'non-partner'); markStale(); render(); return; }
+  if (name === 'check') { doCheck(false); return; }
+  if (name === 'approve') { S.approved[S.pid][S.rx.prod] = true; log('a_sa', { p: pname(prodById(S.rx.prod)) }, 'B', 'approved'); doCheck(false); return; }
+  if (name === 'cmp') { S.cmp = v; render(); return; }
+  if (name === 'copy') {
+    const txt = $('json-out') ? $('json-out').textContent : '';
+    const m = $('copy-msg');
+    const done = ok => { if (m) m.textContent = t(ok ? 'copied' : 'copy_fail'); };
+    try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+  }
+}
+function onField(el, isChange) {
+  const f = el.getAttribute('data-f');
+  if (!f) return;
+  const val = el.type === 'checkbox' ? el.checked : el.value;
+  if (f === 'pid') { loadPatient(val); render(); return; }
+  if (f === 'consA' || f === 'consB') { setConsent(f === 'consA' ? 'A' : 'B', val); return; }
+  if (f === 'prod') { const p = prodById(val); S.rx.prod = val; if (p.type === 'iso' && p.strengths.indexOf(+S.rx.strength) < 0) S.rx.strength = p.strengths[0]; markStale(); render(); return; }
+  if (f === 'strength') { S.rx.strength = +val; markStale(); return; }
+  if (f === 'cpd' || f === 'days' || f === 'fills' || f === 'grams') {
+    S.rx[f] = val; markStale();
+    const e = $('err-days');
+    if (e && prodById(S.rx.prod).type === 'iso') e.hidden = !(S.cbp && +S.rx.days > 30);
+    return;
+  }
+  if (f === 'cbp') { S.cbp = val; markStale(); const e = $('err-days'); if (e) e.hidden = !(S.cbp && +S.rx.days > 30); return; }
+  if (f === 'nosub') { S.rx.noSub = val; markStale(); return; }
+  if (f.indexOf('ytd:') === 0) { S.ytd[S.pid][f.slice(4)] = val; markStale(); return; }
+  if (f === 'postal') { S.postal = val; return; }
+  if (f === 'radius') { S.radius = +val; if (S.search && !S.search.invalid) doSearch(true); render(); return; }
+  if (f.indexOf('flt:') === 0) { S.filters[f.slice(4)] = val; if (S.search && !S.search.invalid) doSearch(true); render(); return; }
+  if (f === 'bill') { S.billable = val; log('a_bill', { v: t(val ? 'on' : 'off') }, '—', val ? 'on' : 'off', DATA.meta.switchVersion); markStale(); render(); return; }
+  if ((f === 'markup' || f === 'fee') && isChange) {
+    const n = +val;
+    if (!isNaN(n) && n >= 0 && n <= 50) {
+      if (f === 'markup') DATA.settings.markupPct = Math.round(n * 10) / 1000; else DATA.settings.dispensingFee = Math.round(n * 100) / 100;
+      log('a_set', { m: pct(DATA.settings.markupPct), f: moneyTxt(DATA.settings.dispensingFee) }, '—', 'settings');
+      markStale();
+    }
+  }
+}
+
+/* ------------------------------ boot ------------------------------ */
+const RXA = { DATA, I18N, S, pathA, pathB, reconcile, compareRows, findPharmacies, parsePostal, buildJSON, render, doCheck, loadPatient, act, onField, setConsent, receipt, viewConsole, viewAudit, viewCheck, todayISO };
+if (typeof window !== 'undefined') window.RXA = RXA;
+if (typeof document !== 'undefined' && document.getElementById('app')) {
+  try { const l = localStorage.getItem('rxa-lang'); if (l === 'fr' || l === 'en') S.lang = l; } catch (e) { /* storage unavailable */ }
+  loadPatient(S.pid);
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-act]'); if (el) act(el.getAttribute('data-act'), el); });
+  document.addEventListener('change', e => { if (e.target.getAttribute && e.target.getAttribute('data-f')) onField(e.target, true); });
+  document.addEventListener('input', e => { const el = e.target; if (el.getAttribute && el.getAttribute('data-f') && (el.type === 'number' || el.type === 'text')) onField(el, false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-postal') { e.preventDefault(); act('search', e.target); } });
+  render();
+}
+
+})();
+</script>
+</body>
+</html>
